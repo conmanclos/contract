@@ -4,8 +4,8 @@ import * as THREE from 'three';
  * Dedicated third-person orbit camera.
  *
  * Camera yaw/pitch are independent from character rotation. Movement reads the
- * same yaw through getMoveBasis(), while auto-follow only changes the camera
- * after the player has had time to use the mouse.
+ * same yaw through getMoveBasis(). Automatic yaw follow only runs while the
+ * character is moving; manual pitch is never reset by the follow system.
  */
 export class ThirdPersonCamera {
   constructor(scene, camera, surface, options = {}) {
@@ -27,8 +27,7 @@ export class ThirdPersonCamera {
 
     this.lookSensitivity = options.lookSensitivity ?? 0.0022;
     this.recenterDelay = options.recenterDelay ?? 0.85;
-    this.recenterSpeed = options.recenterSpeed ?? 8.5;
-    this.pitchReturnSpeed = options.pitchReturnSpeed ?? 7.5;
+    this.recenterSpeed = options.recenterSpeed ?? 2.0;
     this.positionFollowSpeed = options.positionFollowSpeed ?? 14;
     this.targetFollowSpeed = options.targetFollowSpeed ?? 16;
 
@@ -75,9 +74,7 @@ export class ThirdPersonCamera {
 
   /** Returns a ground-plane basis matching the visible camera orientation. */
   getMoveBasis() {
-    // At yaw=PI the camera is behind the player, looking toward world -Z.
     this.forward.set(-Math.sin(this.yaw), 0, Math.cos(this.yaw)).normalize();
-    // Screen-right is forward crossed with world-up.
     this.right.set(-Math.cos(this.yaw), 0, -Math.sin(this.yaw)).normalize();
     return { forward: this.forward, right: this.right };
   }
@@ -87,16 +84,16 @@ export class ThirdPersonCamera {
     const manualLookBufferElapsed = now - this.lastManualLookAt;
     const canAutoFollow = moving && manualLookBufferElapsed >= this.recenterDelay;
 
+    // Only ease the horizontal camera angle while the player is moving.
+    // When standing still, keep the exact angle the player selected.
     if (canAutoFollow) {
       const yawDelta = Math.atan2(
         Math.sin(-characterHeading - this.targetYaw),
         Math.cos(-characterHeading - this.targetYaw)
       );
       this.targetYaw += yawDelta * (1 - Math.exp(-this.recenterSpeed * dt));
-      this.targetPitch = THREE.MathUtils.damp(this.targetPitch, this.defaultPitch, this.pitchReturnSpeed, dt);
     }
 
-    // Ease camera rotation toward mouse input instead of snapping directly to it.
     const yawDelta = Math.atan2(
       Math.sin(this.targetYaw - this.yaw),
       Math.cos(this.targetYaw - this.yaw)
