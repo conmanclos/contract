@@ -13,7 +13,7 @@ function makeCar(scene,x,z,index){
 }
 export class VehicleSystem{
   constructor(scene,world){
-    this.scene=scene;this.cars=[];this.active=null;
+    this.scene=scene;this.world=world;this.cars=[];this.active=null;
     const x=world.spawn.x,z=world.spawn.z;
     const spots=[[-37,20],[0,-20],[37,45],[74,-10],[-74,60],[111,-60],[148,90],[-148,-90],[74,-130],[185,20]];
     spots.forEach((p,i)=>this.cars.push(makeCar(scene,x+p[0],z+p[1],i)));
