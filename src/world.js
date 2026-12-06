@@ -163,8 +163,8 @@ export function createWorld(scene) {
   scene.add(new THREE.HemisphereLight('#dce9ef','#525b4b',1.5));
   const sun=new THREE.DirectionalLight('#fff0d7',2.15);
   sun.position.set(6500,9000,3000);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-  sun.shadow.camera.left=-1400;sun.shadow.camera.right=1400;sun.shadow.camera.top=1400;sun.shadow.camera.bottom=-1400;
-  sun.shadow.bias=-.00025;scene.add(sun);
+  sun.shadow.camera.left=-1400;sun.shadow.camera.right=1400;sun.shadow.camera.top=1400;sun.shadow.camera.bottom=-1400;sun.shadow.camera.far=18000;sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias=-.00025;scene.add(sun,sun.target);
   addWater(scene);
   // Intercity highways are continuous splined corridors, independent of streamed city cells.
   const routes=[];
