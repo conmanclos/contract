@@ -9,8 +9,11 @@ import { GameUI } from './ui.js';
 import './style.css';
 
 const mount = document.querySelector('#game');
+const save = new SaveGame();
+const quality = save.data.settings?.quality || 'high';
+const initialPixelRatio = quality === 'low' ? 1 : quality === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.35) : Math.min(window.devicePixelRatio || 1, 1.75);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.setPixelRatio(initialPixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -26,7 +29,6 @@ const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerH
 camera.position.set(0, 5, 10);
 
 const clock = new THREE.Clock();
-const save = new SaveGame();
 const profile = save.load();
 const world = createWorld(scene);
 const player = new Player(scene, camera, profile);
