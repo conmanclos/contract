@@ -18,6 +18,9 @@ export class ThirdPersonCamera {
     this.maxDistance = options.maxDistance ?? 13;
     this.yaw = options.yaw ?? Math.PI;
     this.pitch = options.pitch ?? 0.18;
+    this.targetYaw = this.yaw;
+    this.targetPitch = this.pitch;
+    this.lookResponse = options.lookResponse ?? 9.5;
     this.defaultPitch = options.defaultPitch ?? 0.18;
     this.minPitch = options.minPitch ?? -0.28;
     this.maxPitch = options.maxPitch ?? 0.82;
@@ -51,9 +54,9 @@ export class ThirdPersonCamera {
     window.addEventListener('mousemove', event => {
       if (!surface || document.pointerLockElement !== surface) return;
       // Positive mouse X rotates the view to the right.
-      this.yaw += event.movementX * this.lookSensitivity;
-      this.pitch = THREE.MathUtils.clamp(
-        this.pitch + event.movementY * this.lookSensitivity,
+      this.targetYaw += event.movementX * this.lookSensitivity;
+      this.targetPitch = THREE.MathUtils.clamp(
+        this.targetPitch + event.movementY * this.lookSensitivity,
         this.minPitch,
         this.maxPitch
       );
@@ -86,12 +89,20 @@ export class ThirdPersonCamera {
 
     if (canAutoFollow) {
       const yawDelta = Math.atan2(
-        Math.sin(-characterHeading - this.yaw),
-        Math.cos(-characterHeading - this.yaw)
+        Math.sin(-characterHeading - this.targetYaw),
+        Math.cos(-characterHeading - this.targetYaw)
       );
-      this.yaw += yawDelta * (1 - Math.exp(-this.recenterSpeed * dt));
-      this.pitch = THREE.MathUtils.damp(this.pitch, this.defaultPitch, this.pitchReturnSpeed, dt);
+      this.targetYaw += yawDelta * (1 - Math.exp(-this.recenterSpeed * dt));
+      this.targetPitch = THREE.MathUtils.damp(this.targetPitch, this.defaultPitch, this.pitchReturnSpeed, dt);
     }
+
+    // Ease camera rotation toward mouse input instead of snapping directly to it.
+    const yawDelta = Math.atan2(
+      Math.sin(this.targetYaw - this.yaw),
+      Math.cos(this.targetYaw - this.yaw)
+    );
+    this.yaw += yawDelta * (1 - Math.exp(-this.lookResponse * dt));
+    this.pitch = THREE.MathUtils.damp(this.pitch, this.targetPitch, this.lookResponse, dt);
 
     this.target.set(characterPosition.x, characterPosition.y + 1.58, characterPosition.z);
     const targetBlend = 1 - Math.exp(-this.targetFollowSpeed * dt);
