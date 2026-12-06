@@ -22,6 +22,8 @@ export class GameUI{
  update(player,vehicles,missions,dt,weapons){
   this.cashEl.textContent=money(missions.money);
   if(weapons)this.updateWeaponHUD(weapons);
+  this.root.querySelector('#aim-reticle').classList.toggle('hidden',vehicles.isDriving());
+  this.root.querySelector('#weapon-status').classList.toggle('hidden',vehicles.isDriving());
   this.currentHeading=vehicles.isDriving()?vehicles.active.heading:player.heading;
   const direction=this.root.querySelector('#direction-indicator span');if(direction)direction.style.transform='rotate('+this.currentHeading+'rad)';
   const obj=missions.getObjective();this.objEl.querySelector('b').textContent=obj.title;this.objEl.querySelector('span').textContent=obj.text;
@@ -135,13 +137,14 @@ export class GameUI{
   this.weaponWheelVisible=true;this.weaponWheelSelection=weapons.selected;
   document.exitPointerLock?.();
   const wheel=document.createElement('div');wheel.className='weapon-wheel';wheel.id='weapon-wheel';
-  wheel.innerHTML='<div class="weapon-wheel-ring"><div class="weapon-wheel-center"><small>LOADOUT</small><b>SELECT</b></div><button data-slot="0"><kbd>1</kbd><b>SERVICE PISTOL</b><span>12 / 60</span></button><button data-slot="1"><kbd>2</kbd><b>COMPACT SMG</b><span>30 / 120</span></button><button data-slot="2"><kbd>3</kbd><b>PUMP SHOTGUN</b><span>6 / 36</span></button></div><p>HOLD TAB · SELECT A WEAPON</p>';
+  const buttons=weapons.loadout.map((w,i)=>'<button data-slot="'+i+'"><kbd>'+(i+1)+'</kbd><b>'+w.name+'</b><span>'+w.ammo+' / '+w.reserve+'</span></button>').join('');
+  wheel.innerHTML='<div class="weapon-wheel-ring"><div class="weapon-wheel-center"><small>LOADOUT</small><b>SELECT</b></div>'+buttons+'</div><p>HOLD TAB · SELECT A WEAPON</p>';
   this.root.appendChild(wheel);this.weaponWheel=wheel;
   wheel.querySelectorAll('[data-slot]').forEach(button=>{
    const index=Number(button.dataset.slot);
    button.classList.toggle('selected',index===weapons.selected);
    button.addEventListener('mouseenter',()=>{this.weaponWheelSelection=index;wheel.querySelectorAll('[data-slot]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.slot)===index));});
-   button.addEventListener('click',()=>{this.weaponWheelSelection=index;weapons.select(index);this.updateWeaponHUD(weapons);});
+   button.addEventListener('click',()=>{this.weaponWheelSelection=index;weapons.select(index);this.updateWeaponHUD(weapons);button.querySelector('span').textContent=weapons.active.ammo+' / '+weapons.active.reserve;});
   });
  }
  hideWeaponWheel(weapons){
