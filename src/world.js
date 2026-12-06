@@ -94,8 +94,8 @@ function addPalm(group,x,z,scale=1) {
   }
 }
 function addSanAmaroLandmark(group,cx,cz) {
-  const within=(px,pz,r)=>Math.hypot(cx*CHUNK-px,cz*CHUNK-pz)<r+CHUNK*.8;
-  if(within(22900,19700,260)){
+  const owns=(px,pz)=>cx===Math.floor(px/CHUNK)&&cz===Math.floor(pz/CHUNK);
+  if(owns(22900,19700)){
     const podium=new THREE.Mesh(new THREE.BoxGeometry(190,5,150),mat('#d6c6a7'));
     podium.position.set(22900,terrainHeight(22900,19700)+2.5,19700);group.add(podium);
     for(let i=0;i<4;i++){
@@ -106,13 +106,13 @@ function addSanAmaroLandmark(group,cx,cz) {
       crown.position.set(tx,tower.position.y+h/2,tz);group.add(crown);
     }
   }
-  if(within(23550,20450,300)){
+  if(owns(23550,20450)){
     const arena=new THREE.Mesh(new THREE.CylinderGeometry(105,118,22,32,1,true),mat('#d2d0c3'));
     arena.position.set(23550,terrainHeight(23550,20450)+11,20450);arena.castShadow=true;group.add(arena);
     const roof=new THREE.Mesh(new THREE.CylinderGeometry(96,96,5,32),mat('#4b8585'));
     roof.position.set(23550,terrainHeight(23550,20450)+24,20450);group.add(roof);
   }
-  if(within(21800,21100,320)){
+  if(owns(21800,21100)){
     const pierMat=mat('#b8a78a');
     for(let i=0;i<5;i++){
       const pier=new THREE.Mesh(new THREE.BoxGeometry(18,2,170),pierMat);
@@ -150,6 +150,7 @@ function makeChunk(cx,cz) {
     const spacing=92, startX=Math.floor(minX/spacing)*spacing,startZ=Math.floor(minZ/spacing)*spacing;
     for(let x=startX;x<maxX;x+=spacing)for(let z=startZ;z<maxZ;z+=spacing){
       const bx=x+spacing/2,bz=z+spacing/2;
+      if(city.id==='san-amaro' && (Math.hypot(bx-22900,bz-19700)<190 || Math.hypot(bx-23550,bz-20450)<165 || Math.abs(bx-21800)<210 && Math.abs(bz-21100)<240))continue;
       const edge=Math.hypot(bx-city.x*SCALE,bz-city.z*SCALE)/(city.radiusKm*SCALE);
       const density=1-smooth(.62,1.08,edge);
       if(rand(x,z,1)>density*.9)continue;
@@ -165,6 +166,12 @@ function makeChunk(cx,cz) {
       if(h>28){
         const windows=new THREE.Mesh(new THREE.BoxGeometry(w+.12,.8,d+.12),materials.glass);
         windows.position.set(bx,baseY+h*.68,bz);group.add(windows);
+      }
+      if(city.id==='san-amaro' && h>18){
+        const terrace=new THREE.Mesh(new THREE.BoxGeometry(w+1,.42,d+1),mat('#e2d6c1'));
+        terrace.position.set(bx,baseY+h*.46,bz);group.add(terrace);
+        const roofDeck=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.35,d*.72),mat('#e6dfcf'));
+        roofDeck.position.set(bx,baseY+h+.18,bz);group.add(roofDeck);
       }
       buildings.push({x:bx,z:bz,w,d,h});
       if(rand(x,z,7)>.72){const scale=.75+rand(x,z,8)*.5;if(city.id==='san-amaro')addPalm(group,bx+35,bz+35,scale);else addTree(group,bx+35,bz+35,scale);}
