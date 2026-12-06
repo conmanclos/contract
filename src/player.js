@@ -19,42 +19,76 @@ export class Player{
       const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.58,4,7),pants);leg.position.set(s*.19,.43,0);leg.castShadow=true;this.root.add(leg);this.legs.push(leg);
       const shoe=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.4),shoes);shoe.position.set(s*.19,.1,-.08);this.root.add(shoe);
     }
-    this.cameraOffset=new THREE.Vector3(0,4.2,7.2);this.pitch=.16;this.yaw=0;
+    this.cameraDistance=7.5;this.cameraHeight=3.6;this.pitch=.12;this.yaw=0;
+    this.cameraTarget=this.position.clone().add(new THREE.Vector3(0,1.55,0));
+    this.camera.position.copy(this.cameraTarget).add(new THREE.Vector3(0,this.cameraHeight,this.cameraDistance));
     this.bindMouse();this.updateCamera(1);
   }
   bindMouse(){
     let down=false,lastX=0,lastY=0;
     window.addEventListener('mousedown',e=>{if(e.button===2){down=true;lastX=e.clientX;lastY=e.clientY;}});
     window.addEventListener('mouseup',()=>down=false);
-    window.addEventListener('mousemove',e=>{if(!down)return;this.yaw-=(e.clientX-lastX)*.004;this.pitch=Math.max(-.15,Math.min(.65,this.pitch+(e.clientY-lastY)*.0025));lastX=e.clientX;lastY=e.clientY;});
+    window.addEventListener('blur',()=>down=false);
+    window.addEventListener('mousemove',e=>{
+      if(!down)return;
+      this.yaw-=(e.clientX-lastX)*.0045;
+      this.pitch=THREE.MathUtils.clamp(this.pitch+(e.clientY-lastY)*.0028,-.18,.72);
+      lastX=e.clientX;lastY=e.clientY;
+    });
+    window.addEventListener('wheel',e=>{
+      this.cameraDistance=THREE.MathUtils.clamp(this.cameraDistance+Math.sign(e.deltaY)*.8,4.2,13);
+    },{passive:true});
     window.addEventListener('contextmenu',e=>e.preventDefault());
   }
   update(dt,keys,vehicles,camera,world){
     const forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
     const side=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
-    const moving=forward!==0||side!==0;
-    const targetSpeed=(keys.has('ShiftLeft')?9:5.1)*forward;
-    this.speed=THREE.MathUtils.damp(this.speed,targetSpeed,moving?8:10,dt);
-    const direction=new THREE.Vector3(Math.sin(this.heading),0,Math.cos(this.heading));
-    // Positive side input is D/right; negative side input is A/left.
-    const strafe=new THREE.Vector3(-direction.z,0,direction.x);
+    const inputLength=Math.hypot(forward,side);
+    const moving=inputLength>0;
+    const cameraYaw=this.heading+this.yaw;
+    // Camera-relative movement: W follows the view direction and D is screen-right.
+    const forwardVector=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
+    const rightVector=new THREE.Vector3(-Math.cos(cameraYaw),0,Math.sin(cameraYaw));
+    const moveDirection=new THREE.Vector3();
+    if(moving){
+      moveDirection.addScaledVector(forwardVector,forward);
+      moveDirection.addScaledVector(rightVector,side).normalize();
+    }
+    const maxSpeed=keys.has('ShiftLeft')||keys.has('ShiftRight')?9:5.4;
+    const targetSpeed=moving?maxSpeed:0;
+    this.speed=THREE.MathUtils.damp(this.speed,targetSpeed,moving?10:12,dt);
     const old=this.position.clone();
-    this.position.addScaledVector(direction,this.speed*dt);
-    this.position.addScaledVector(strafe,side*dt*2.1);
+    if(moving){
+      this.position.addScaledVector(moveDirection,this.speed*dt);
+      // Turn toward travel direction using the shortest angular path.
+      const desiredHeading=Math.atan2(moveDirection.x,moveDirection.z);
+      const angleDelta=Math.atan2(Math.sin(desiredHeading-this.heading),Math.cos(desiredHeading-this.heading));
+      this.heading+=angleDelta*(1-Math.exp(-10*dt));
+    }
     this.position.x=THREE.MathUtils.clamp(this.position.x,-35500,35500);
     this.position.z=THREE.MathUtils.clamp(this.position.z,-27500,27500);
-    if(world?.buildings?.some(b=>Math.abs(this.position.x-b.x)<b.w/2+.65&&Math.abs(this.position.z-b.z)<b.d/2+.65)){this.position.copy(old);this.speed=0;}
+    if(world?.buildings?.some(b=>Math.abs(this.position.x-b.x)<b.w/2+.65&&Math.abs(this.position.z-b.z)<b.d/2+.65)){
+      this.position.copy(old);this.speed=0;
+    }
     this.position.y=world.heightAt(this.position.x,this.position.z);
     this.root.position.copy(this.position);this.root.rotation.y=this.heading;
-    const swing=moving?Math.sin(performance.now()*.012)*.45:0;
-    this.legs[0].rotation.x=swing;this.legs[1].rotation.x=-swing;
+    const walkCycle=moving?Math.sin(performance.now()*(this.speed>6? .014:.011))*Math.min(.48,this.speed*.075):0;
+    this.legs[0].rotation.x=walkCycle;this.legs[1].rotation.x=-walkCycle;
     this.updateCamera(dt);
   }
   updateCamera(dt){
     const target=this.position.clone().add(new THREE.Vector3(0,1.55,0));
-    const yaw=this.heading+this.yaw;
-    const desired=target.clone().add(new THREE.Vector3(Math.sin(yaw)*this.cameraOffset.z,this.cameraOffset.y+this.pitch*3,-Math.cos(yaw)*this.cameraOffset.z));
-    this.camera.position.lerp(desired,1-Math.exp(-5*dt));this.camera.lookAt(target);
+    const orbitYaw=this.heading+this.yaw;
+    const horizontal=this.cameraDistance*Math.cos(this.pitch);
+    const desired=target.clone().add(new THREE.Vector3(
+      Math.sin(orbitYaw)*horizontal,
+      this.cameraHeight+Math.sin(this.pitch)*this.cameraDistance,
+      -Math.cos(orbitYaw)*horizontal
+    ));
+    const follow=1-Math.exp(-8*dt);
+    this.cameraTarget.lerp(target,1-Math.exp(-10*dt));
+    this.camera.position.lerp(desired,follow);
+    this.camera.lookAt(this.cameraTarget);
   }
   hide(value){this.root.visible=!value;}
 }
