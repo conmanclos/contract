@@ -18,6 +18,7 @@ export class AmbientNPCs{
   update(dt){
     this.clock+=dt;
     for(const person of this.people){
+      if(person.alive===false)continue;
       const target=person.direction>0?person.b:person.a,delta=target.clone().sub(person.root.position);delta.y=0;
       if(delta.length()<.6){person.direction*=-1;continue;}
       delta.normalize();person.root.position.addScaledVector(delta,dt*.75);
