@@ -33,7 +33,16 @@ function nearestCity(x,z) {
   }
   return {city:best,distance};
 }
+function isWater(x,z) {
+  if(x < -29000) return true;
+  const lake=Math.hypot((x-16000)/7500,(z+19000)/5250)<1;
+  const estuary=Math.hypot((x-33000)/3500,(z+2500)/7750)<1;
+  const bay=Math.hypot((x-24500)/4250,(z-25500)/4500)<1;
+  const inlet=Math.abs(x-27000)<2200 && z>3000 && z<19500;
+  return lake||estuary||bay||inlet;
+}
 function terrainHeight(x,z) {
+  if(isWater(x,z)) return -5;
   const {city,distance}=nearestCity(x,z);
   const broad=Math.sin(x*.00019+z*.00011)*23+Math.cos(z*.00023-x*.00008)*17;
   const hills=(Math.sin(x*.0017+z*.0009)*Math.cos(z*.0013-x*.0011))*34;
