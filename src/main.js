@@ -34,6 +34,7 @@ weapons.onChange=()=>ui.updateWeaponHUD(weapons);
 scene.userData.worldHeightAt=world.heightAt;
 let elapsed=0;
 const keys=new Set();
+let fireHeld=false;
 window.addEventListener('keydown',event=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(event.code))event.preventDefault();
   if(event.code==='Tab'&&!event.repeat&&!ui.hasOverlay())ui.showWeaponWheel(weapons);
@@ -56,9 +57,12 @@ window.addEventListener('keyup',event=>{
   keys.delete(event.code);
 });
 window.addEventListener('mousedown',event=>{
-  if(event.button===0&&!ui.hasOverlay()&&!ui.weaponWheelVisible&&!vehicles.isDriving())weapons.fire();
+  if(event.button===0&&!ui.hasOverlay()&&!ui.weaponWheelVisible&&!vehicles.isDriving()){
+    fireHeld=true;weapons.fire();
+  }
 });
-window.addEventListener('blur',()=>{keys.clear();ui.hideWeaponWheel(weapons);});
+window.addEventListener('mouseup',event=>{if(event.button===0)fireHeld=false;});
+window.addEventListener('blur',()=>{keys.clear();fireHeld=false;ui.hideWeaponWheel(weapons);});
 
 function interact(){
   if(ui.hasOverlay())return;
@@ -91,7 +95,7 @@ function frame(){
     missions.update(dt,player.position);
   }
   npcs.update(dt);
-  weapons.update(dt);
+  weapons.update(dt,fireHeld&&!ui.hasOverlay()&&!ui.weaponWheelVisible&&!vehicles.isDriving());
   ui.update(player,vehicles,missions,dt,weapons);
   renderer.render(scene,camera);
 }
