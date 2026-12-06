@@ -1,7 +1,7 @@
 import { WORLD_ATLAS } from './world-map.js';
 const money=n=>'$'+Math.floor(n).toLocaleString('en-US');
 export class GameUI{
- constructor(ctx){Object.assign(this,ctx);this.root=document.querySelector('#ui-root');this.overlay=null;this.toastTimer=null;this.lastAutosave=0;this.build();}
+ constructor(ctx){Object.assign(this,ctx);this.root=document.querySelector('#ui-root');this.overlay=null;this.toastTimer=null;this.lastAutosave=0;this.weaponWheelVisible=false;this.weaponWheelSelection=0;this.build();}
  build(){
   this.root.innerHTML=`
    <div class="hud">
@@ -9,16 +9,19 @@ export class GameUI{
     <div class="hud-right"><div class="clock">09:30</div><div class="cash" id="cash">$1,500</div><div class="wanted" id="wanted">NOTORIETY <span>—</span></div></div>
     <div class="objective" id="objective"><small>CURRENT OBJECTIVE</small><b>Free roam</b><span>Open your phone to browse available contracts</span></div>
     <div class="direction-indicator" id="direction-indicator" aria-label="Facing direction"><span></span></div>
+    <div class="aim-reticle" id="aim-reticle"><i></i><i></i><i></i><i></i></div>
+    <div class="weapon-status" id="weapon-status"><b>SERVICE PISTOL</b><span>12 / 60</span></div>
     <div class="interaction" id="interaction">E <span>INTERACT</span></div>
-    <div class="controls"><kbd>W A S D</kbd> MOVE <i>·</i> <kbd>SHIFT</kbd> RUN <i>·</i> <kbd>E</kbd> INTERACT <i>·</i> <kbd>P</kbd> PHONE <i>·</i> <kbd>M</kbd> MAP <i>·</i> <kbd>RMB</kbd> CAMERA <i>·</i> <kbd>F4</kbd> CHEATS</div>
+    <div class="controls"><kbd>W A S D</kbd> MOVE <i>·</i> <kbd>SHIFT</kbd> RUN <i>·</i> <kbd>LMB</kbd> FIRE <i>·</i> <kbd>R</kbd> RELOAD <i>·</i> <kbd>TAB</kbd> WEAPONS <i>·</i> <kbd>E</kbd> INTERACT</div>
     <div class="toast" id="toast"></div>
    </div><div id="overlay-host"></div>`;
   this.cashEl=this.root.querySelector('#cash');this.objEl=this.root.querySelector('#objective');this.toastEl=this.root.querySelector('#toast');this.interactionEl=this.root.querySelector('#interaction');
  }
  setClock(t){const el=this.root.querySelector('.clock');if(el)el.textContent=t;}
  toast(text){this.toastEl.textContent=text;this.toastEl.classList.add('show');clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>this.toastEl.classList.remove('show'),2600);}
- update(player,vehicles,missions,dt){
+ update(player,vehicles,missions,dt,weapons){
   this.cashEl.textContent=money(missions.money);
+  if(weapons)this.updateWeaponHUD(weapons);
   this.currentHeading=vehicles.isDriving()?vehicles.active.heading:player.heading;
   const direction=this.root.querySelector('#direction-indicator span');if(direction)direction.style.transform='rotate('+this.currentHeading+'rad)';
   const obj=missions.getObjective();this.objEl.querySelector('b').textContent=obj.title;this.objEl.querySelector('span').textContent=obj.text;
@@ -121,6 +124,31 @@ export class GameUI{
   };
  }
 
+
+ updateWeaponHUD(weapons){
+  const el=this.root.querySelector('#weapon-status');if(!el||!weapons)return;
+  const s=weapons.getStatus();el.innerHTML='<b>'+s.name+(s.reloading?' · RELOADING':'')+'</b><span>'+s.ammo+' / '+s.reserve+'</span>';
+  el.classList.toggle('empty-ammo',s.ammo===0);
+ }
+ showWeaponWheel(weapons){
+  if(this.weaponWheelVisible||this.hasOverlay())return;
+  this.weaponWheelVisible=true;this.weaponWheelSelection=weapons.selected;
+  document.exitPointerLock?.();
+  const wheel=document.createElement('div');wheel.className='weapon-wheel';wheel.id='weapon-wheel';
+  wheel.innerHTML='<div class="weapon-wheel-ring"><div class="weapon-wheel-center"><small>LOADOUT</small><b>SELECT</b></div><button data-slot="0"><kbd>1</kbd><b>SERVICE PISTOL</b><span>12 / 60</span></button><button data-slot="1"><kbd>2</kbd><b>COMPACT SMG</b><span>30 / 120</span></button><button data-slot="2"><kbd>3</kbd><b>PUMP SHOTGUN</b><span>6 / 36</span></button></div><p>HOLD TAB · SELECT A WEAPON</p>';
+  this.root.appendChild(wheel);this.weaponWheel=wheel;
+  wheel.querySelectorAll('[data-slot]').forEach(button=>{
+   const index=Number(button.dataset.slot);
+   button.classList.toggle('selected',index===weapons.selected);
+   button.addEventListener('mouseenter',()=>{this.weaponWheelSelection=index;wheel.querySelectorAll('[data-slot]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.slot)===index));});
+   button.addEventListener('click',()=>{this.weaponWheelSelection=index;weapons.select(index);this.updateWeaponHUD(weapons);});
+  });
+ }
+ hideWeaponWheel(weapons){
+  if(!this.weaponWheelVisible)return;
+  this.weaponWheelVisible=false;this.weaponWheel?.remove();this.weaponWheel=null;
+  weapons.select(this.weaponWheelSelection);this.updateWeaponHUD(weapons);
+ }
  toggleJournal(){if(this.overlay){this.closeOverlays();return;}this.contracts();}
  profile(){
   const p=this.profile;const el=this.showOverlay(`<section class="app-window"><header><div><small>IDENTITY / LOCAL PROFILE</small><h2>CONTRACTOR PROFILE</h2></div><button class="close">×</button></header><div class="form-grid"><label>CALLSIGN<input id="callsign" maxlength="22" value="${p.name||'NEW CONTRACTOR'}"></label><label>OUTFIT COLOR<input id="outfit" type="color" value="${p.outfit||'#222b34'}"></label><label>SKIN TONE<input id="skin" type="color" value="${p.skin||'#b78362'}"></label></div><button class="primary" id="save-profile">SAVE APPEARANCE</button><p class="muted">This prototype uses a temporary geometric character. A commissioned, rigged character model will replace it in the art-production phase.</p></section>`);
