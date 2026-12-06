@@ -9,7 +9,7 @@ export class GameUI{
     <div class="objective" id="objective"><small>CURRENT OBJECTIVE</small><b>Free roam</b><span>Open your phone to browse available contracts</span></div>
     <div class="direction-indicator" id="direction-indicator" aria-label="Facing direction"><span></span></div>
     <div class="interaction" id="interaction">E <span>INTERACT</span></div>
-    <div class="controls"><kbd>W A S D</kbd> MOVE <i>·</i> <kbd>SHIFT</kbd> RUN <i>·</i> <kbd>E</kbd> INTERACT <i>·</i> <kbd>P</kbd> PHONE <i>·</i> <kbd>M</kbd> MAP <i>·</i> <kbd>RMB</kbd> CAMERA</div>
+    <div class="controls"><kbd>W A S D</kbd> MOVE <i>·</i> <kbd>SHIFT</kbd> RUN <i>·</i> <kbd>E</kbd> INTERACT <i>·</i> <kbd>P</kbd> PHONE <i>·</i> <kbd>M</kbd> MAP <i>·</i> <kbd>RMB</kbd> CAMERA <i>·</i> <kbd>F4</kbd> CHEATS</div>
     <div class="toast" id="toast"></div>
    </div><div id="overlay-host"></div>`;
   this.cashEl=this.root.querySelector('#cash');this.objEl=this.root.querySelector('#objective');this.toastEl=this.root.querySelector('#toast');this.interactionEl=this.root.querySelector('#interaction');
