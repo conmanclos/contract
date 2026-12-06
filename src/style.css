@@ -17,3 +17,10 @@ button,.file-button{cursor:pointer;font:600 10px 'DM Sans';letter-spacing:1.2px;
 .cheat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .cheat-grid button{min-height:54px;background:#101a20}
 @media(max-width:650px){.direction-indicator{top:80px;right:16px}.cheat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Speed feedback stays subtle and only appears while driving quickly. */
+.driving-effects{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;filter:blur(var(--speed-blur,0px));transition:opacity .08s linear;background:
+  radial-gradient(ellipse at center,transparent 48%,rgba(185,225,245,var(--speed-streak,0)) 100%),
+  repeating-linear-gradient(102deg,transparent 0 9%,rgba(210,238,255,var(--speed-streak,0)) 9.1% 9.18%,transparent 9.3% 18%);
+  mix-blend-mode:screen;}
