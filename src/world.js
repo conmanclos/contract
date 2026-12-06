@@ -120,12 +120,21 @@ function ellipseRoads(scene,d){
     addRoad(scene,pts,d.streetWidth);
   }
 }
+function causewayHeight(x,z){
+  const p=localPoint(x,z),rz=clamp((p.z+50)/5650,-1,1);
+  const half=1250*Math.sqrt(Math.max(0,1-rz*rz));
+  const left=2800-half,right=2800+half;
+  const distance=p.x<left?left-p.x:p.x>right?p.x-right:0;
+  const blend=1-smooth(0,480,distance);
+  const ground=terrainHeight(x,z);
+  return ground+(8.5-ground)*blend;
+}
 function addPrimaryRoads(scene){
   for(const road of WORLD_ATLAS.roads){
     const raw=road.points.map(([x,z])=>new THREE.Vector3(DATUM.x+x*SCALE,0,DATUM.y+z*SCALE));
     const curve=new THREE.CatmullRomCurve3(raw,false,'centripetal');
     const pts=curve.getPoints(Math.max(24,road.points.length*18)).map(p=>({
-      x:p.x,z:p.z,y:road.bridge?8.5:road.elevated?7.5:terrainHeight(p.x,p.z),
+      x:p.x,z:p.z,y:road.bridge?causewayHeight(p.x,p.z):terrainHeight(p.x,p.z)+(road.elevated?7.5:0),
     }));
     addRoad(scene,pts,road.width,{yOffset:(road.bridge||road.elevated)?0.2:0.38,marking:['arterial','boulevard','expressway'].includes(road.class)});
     if(road.bridge||road.elevated){
