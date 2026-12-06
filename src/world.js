@@ -1,293 +1,400 @@
 import * as THREE from 'three';
 import { WORLD_ATLAS } from './world-map.js';
 
-const SCALE = 1000;
-const CHUNK = 600;
-const ACTIVE_RADIUS = 1;
-const mat = (color, roughness = .88, metalness = .02) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-const materials = {
-  asphalt: mat('#30383d'), line: mat('#d8d0b9'), sidewalk: mat('#a7a49b'),
-  glass: new THREE.MeshStandardMaterial({ color:'#52717d', roughness:.24, metalness:.3 }),
-  water: new THREE.MeshStandardMaterial({ color:'#477f8a', roughness:.22, metalness:.16 }),
-  trunk: mat('#594a3b'), leaf: mat('#536d50'), sand: mat('#c8b58f'),
+const SCALE=1000, CHUNK=600, ACTIVE_RADIUS=1;
+const DATUM=new THREE.Vector2(23000,20000);
+const material=(color,roughness=.9,metalness=.02)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const M={
+  asphalt:material('#292f32',.96), sidewalk:material('#b6b2a7',.95),
+  lane:material('#e2d4a7',.82), concrete:material('#a6a49b',.94),
+  water:new THREE.MeshStandardMaterial({color:'#397f8b',roughness:.2,metalness:.18}),
+  sand:material('#c8b894'), grass:material('#72865d'), park:material('#54734f'),
+  trunk:material('#594735'), palm:material('#42634a'),
+  glass:new THREE.MeshStandardMaterial({color:'#537581',roughness:.2,metalness:.32}),
+  white:material('#d5d0c2'), roof:material('#665b50'),
 };
-const palette = {
-  'vesper-bay': ['#b9b4a7','#8b9698','#d0c7b8','#53616a'],
-  'red-mesa': ['#b98e6c','#a8795d','#c4a17b','#74675b'],
-  'lakehaven': ['#969b99','#b9b8ad','#78858a','#59676d'],
-  'ironwood': ['#888d89','#9b978d','#6e7777','#a6a397'],
-  'crown-harbor': ['#9c9d9a','#777f83','#b9b7ae','#59666d'],
-  'san-amaro': ['#c0b5a1','#a9aaa1','#8b9995','#d0c1a7'],
+const PALETTES={
+  downtown:['#b9b7ad','#8d9997','#c7c2b5','#7e8b8d','#aaa99f'],
+  residential:['#c2b7a2','#b4aa96','#d0c5ae','#9c9b8b','#b9b29f'],
+  suburban:['#b8b29f','#c7bea9','#a9a18e','#d0c5ae'],
+  mixed:['#a8aaa2','#b9b7aa','#8f9996','#c4bcae'],
+  industrial:['#888d88','#a39f91','#777f7d','#b3aa99'],
+  'art-deco':['#d8c7a9','#c8b69a','#e0d1b5','#a8b8b4'],
+  'island-residential':['#c7b99f','#d2c6ae','#aeb29e','#d7c8ac'],
+  port:['#8d9693','#9d9f96','#a6a69c','#777f80'],
 };
-const rand = (x,z,s=0) => {
-  const v = Math.sin(x*127.1 + z*311.7 + s*74.7) * 43758.5453;
-  return v - Math.floor(v);
-};
-const smooth = (a,b,t) => { const x=THREE.MathUtils.clamp((t-a)/(b-a),0,1); return x*x*(3-2*x); };
-const cityPoint = city => ({x:city.x*SCALE,z:city.z*SCALE});
-function nearestBiome(x,z) {
-  let best=WORLD_ATLAS.biomes[0],score=Infinity;
-  for(const biome of WORLD_ATLAS.biomes){
-    const d=Math.hypot(x-biome.x*SCALE,z-biome.z*SCALE)/biome.radiusKm;
-    if(d<score){score=d;best=biome;}
+const rand=(x,z,s=0)=>{const v=Math.sin(x*127.1+z*311.7+s*74.7)*43758.5453;return v-Math.floor(v);};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const smooth=(a,b,t)=>{const x=clamp((t-a)/(b-a),0,1);return x*x*(3-2*x);};
+const worldPoint=(x,z)=>new THREE.Vector3(DATUM.x+x,DATUM.y===undefined?0:0,DATUM.y+z);
+const localPoint=(x,z)=>({x:x-DATUM.x,z:z-DATUM.y});
+const districtById=id=>WORLD_ATLAS.districts.find(d=>d.id===id);
+function districtAt(x,z){
+  let best=null,score=Infinity;
+  for(const d of WORLD_ATLAS.districts){
+    const a=-d.angle,dx=x-d.x*SCALE,dz=z-d.z*SCALE;
+    const u=(dx*Math.cos(a)-dz*Math.sin(a))/(d.rx*SCALE);
+    const v=(dx*Math.sin(a)+dz*Math.cos(a))/(d.rz*SCALE);
+    const q=u*u+v*v;
+    if(q<score){score=q;best=d;}
   }
-  return best;
+  return {district:score<=1?best:null,nearest:best,score};
 }
-function nearestCity(x,z) {
-  let best=null, distance=Infinity;
-  for (const city of WORLD_ATLAS.cities) {
-    const p=cityPoint(city), d=Math.hypot(x-p.x,z-p.z);
-    if(d<distance){best=city;distance=d;}
-  }
-  return {city:best,distance};
-}
-function segmentDistance(x,z,ax,az,bx,bz) {
-  const dx=bx-ax,dz=bz-az,t=THREE.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);
+function segmentDistance(x,z,ax,az,bx,bz){
+  const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);
   return Math.hypot(x-(ax+t*dx),z-(az+t*dz));
 }
-function isWater(x,z) {
-  if(x < -29000) return true;
-  if(segmentDistance(x,z,-7000,-12000,17000,4000)<155) return true;
-  const lake=Math.hypot((x-16000)/7500,(z+19000)/5250)<1;
-  const estuary=Math.hypot((x-33000)/3500,(z+2500)/7750)<1;
-  const bay=Math.hypot((x-24500)/4250,(z-25500)/4500)<1;
-  const inlet=Math.abs(x-27000)<2200 && z>3000 && z<19500;
-  return lake||estuary||bay||inlet;
+function isWaterLocal(x,z){
+  const coast=5650+Math.sin(z*.00075)*230+Math.sin(z*.0019)*95;
+  if(x>coast)return true;
+  const bay=Math.pow((x-2800)/1450,2)+Math.pow((z+50)/5650,2)<1;
+  if(bay)return true;
+  for(const water of WORLD_ATLAS.water){
+    if(water.kind!=='canal'||!water.points)continue;
+    for(let i=1;i<water.points.length;i++){
+      const a=water.points[i-1],b=water.points[i];
+      if(segmentDistance(x,z,a[0]*SCALE,a[1]*SCALE,b[0]*SCALE,b[1]*SCALE)<19)return true;
+    }
+  }
+  return false;
 }
-function terrainHeight(x,z) {
-  if(isWater(x,z)) return -5;
-  const {city,distance}=nearestCity(x,z);
-  const broad=Math.sin(x*.00019+z*.00011)*23+Math.cos(z*.00023-x*.00008)*17;
-  const hills=(Math.sin(x*.0017+z*.0009)*Math.cos(z*.0013-x*.0011))*34;
-  const biome=nearestBiome(x,z);
-  const desert=biome.id==='high-desert' ? Math.sin(x*.0007+z*.00024)*19+Math.cos(z*.00038)*11 : 0;
-  const wetland=biome.id==='subtropical-peninsula' ? Math.sin(x*.00031)*8+Math.cos(z*.00029)*7 : 0;
-  const lowland=smooth(0,14000,distance);
-  const westernRange=Math.exp(-Math.pow((x+19000)/3800,2))*(190+75*Math.sin(z*.00055));
-  const northernRidge=Math.exp(-Math.pow((z+24500)/2600,2))*(105+45*Math.sin(x*.00042));
-  return (broad+hills+desert+wetland+westernRange+northernRidge)*lowland;
+function terrainHeight(x,z){
+  const p=localPoint(x,z);
+  if(isWaterLocal(p.x,p.z))return -4.5;
+  const wetland=Math.exp(-(((p.x+5050)/2100)**2+((p.z-5250)/1900)**2));
+  const coastalFade=smooth(0,1000,5650-p.x);
+  const gentle=Math.sin(p.x*.00048+p.z*.00017)*2.2+Math.cos(p.z*.00036-p.x*.00021)*1.6;
+  const neighbourhood= Math.sin(p.x*.0013)*.65+Math.cos(p.z*.0011)*.55;
+  return 5.2+gentle*coastalFade+neighbourhood-wetland*3.8;
 }
-function roadMesh(points,width,y=0.8,material=materials.asphalt) {
-  const vertices=[], indices=[];
+function roadMesh(points,width,mat,yOffset=.25){
+  const vertices=[],indices=[];
   for(let i=0;i<points.length;i++){
-    const prev=points[Math.max(0,i-1)], next=points[Math.min(points.length-1,i+1)];
+    const p=points[i],prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)];
     const dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;
-    const nx=-dz/len*width/2,nz=dx/len*width/2,p=points[i];
-    const py=p.y ?? y;
-    vertices.push(p.x+nx,py,p.z+nz,p.x-nx,py,p.z-nz);
+    const nx=-dz/len*width/2,nz=dx/len*width/2,y=(p.y??terrainHeight(p.x,p.z))+yOffset;
+    vertices.push(p.x+nx,y,p.z+nz,p.x-nx,y,p.z-nz);
     if(i<points.length-1){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
   }
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  geometry.setIndex(indices);geometry.computeVertexNormals();
-  return new THREE.Mesh(geometry,material);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();
+  return new THREE.Mesh(g,mat);
 }
-function routePoints(ids) {
-  const cities=ids.map(id=>WORLD_ATLAS.cities.find(c=>c.id===id)).filter(Boolean);
-  return cities.map(c=>{const p=cityPoint(c);return new THREE.Vector3(p.x,terrainHeight(p.x,p.z)+1,p.z);});
-}
-function addTree(group,x,z,scale=1) {
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.7*scale,.95*scale,7*scale,6),materials.trunk);
-  trunk.position.set(x,3.5*scale,z);trunk.castShadow=true;group.add(trunk);
-  const crown=new THREE.Mesh(new THREE.ConeGeometry(5*scale,12*scale,7),materials.leaf);
-  crown.position.set(x,11*scale,z);crown.castShadow=true;group.add(crown);
-}
-
-function addPalm(group,x,z,scale=1) {
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.42*scale,.72*scale,10*scale,7),materials.trunk);
-  trunk.position.set(x,5*scale,z);trunk.rotation.z=(rand(x,z,31)-.5)*.12;trunk.castShadow=true;group.add(trunk);
-  for(let i=0;i<7;i++){
-    const angle=i*Math.PI*2/7,leaf=new THREE.Mesh(new THREE.ConeGeometry(1.15*scale,8.5*scale,5),materials.leaf);
-    leaf.position.set(x+Math.sin(angle)*3.2*scale,8.8*scale,z+Math.cos(angle)*3.2*scale);
-    leaf.rotation.z=Math.cos(angle)*.95;leaf.rotation.x=Math.sin(angle)*.95+Math.PI/2;
-    leaf.castShadow=true;group.add(leaf);
+function addRoad(scene,points,width,options={}){
+  const sidewalk=roadMesh(points,width+5,M.sidewalk,.12);sidewalk.receiveShadow=true;scene.add(sidewalk);
+  const road=roadMesh(points,width,options.material||M.asphalt,options.yOffset??.3);road.receiveShadow=true;scene.add(road);
+  if(options.marking){
+    const linePoints=points.map(p=>new THREE.Vector3(p.x,(p.y??terrainHeight(p.x,p.z))+(options.yOffset??.3)+.035,p.z));
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(linePoints),new THREE.LineBasicMaterial({color:'#d8c99c',transparent:true,opacity:.68}));
+    scene.add(line);
   }
 }
-function addSanAmaroLandmark(group,cx,cz) {
-  const owns=(px,pz)=>cx===Math.floor(px/CHUNK)&&cz===Math.floor(pz/CHUNK);
-  if(owns(22900,19700)){
-    const podium=new THREE.Mesh(new THREE.BoxGeometry(190,5,150),mat('#d6c6a7'));
-    podium.position.set(22900,terrainHeight(22900,19700)+2.5,19700);group.add(podium);
+function districtTransform(d,u,v){
+  const c=Math.cos(d.angle),s=Math.sin(d.angle);
+  return {x:d.x*SCALE+u*c-v*s,z:d.z*SCALE+u*s+v*c};
+}
+function ellipseRoads(scene,d){
+  const rx=d.rx*SCALE,rz=d.rz*SCALE;
+  const spacingX=d.blockX+d.streetWidth,spacingZ=d.blockZ+d.streetWidth;
+  const organic=d.style==='suburban'||d.style==='island-residential';
+  for(let u=-rx+spacingX*.5;u<rx;u+=spacingX){
+    const ratio=Math.sqrt(Math.max(0,1-(u/rx)**2)),extent=rz*ratio;
+    if(extent<100)continue;
+    const pts=[];
+    for(let i=0;i<=24;i++){
+      const t=i/24*2-1,v=t*extent;
+      const bend=organic?Math.sin(t*Math.PI*1.3+u*.001)*36+Math.sin(t*4+u*.0004)*18:Math.sin(t*Math.PI)*7;
+      const p=districtTransform(d,u+bend,v);
+      pts.push({x:DATUM.x+p.x,y:terrainHeight(DATUM.x+p.x,DATUM.y+p.z),z:DATUM.y+p.z});
+    }
+    addRoad(scene,pts,d.streetWidth);
+  }
+  for(let v=-rz+spacingZ*.5;v<rz;v+=spacingZ){
+    const ratio=Math.sqrt(Math.max(0,1-(v/rz)**2)),extent=rx*ratio;
+    if(extent<100)continue;
+    const pts=[];
+    for(let i=0;i<=24;i++){
+      const t=i/24*2-1,u=t*extent;
+      const bend=organic?Math.sin(t*Math.PI*1.2+v*.001)*31+Math.sin(t*3.4+v*.0005)*17:Math.sin(t*Math.PI)*6;
+      const p=districtTransform(d,u,v+bend);
+      pts.push({x:DATUM.x+p.x,y:terrainHeight(DATUM.x+p.x,DATUM.y+p.z),z:DATUM.y+p.z});
+    }
+    addRoad(scene,pts,d.streetWidth);
+  }
+}
+function addPrimaryRoads(scene){
+  for(const road of WORLD_ATLAS.roads){
+    const raw=road.points.map(([x,z])=>new THREE.Vector3(DATUM.x+x*SCALE,0,DATUM.y+z*SCALE));
+    const curve=new THREE.CatmullRomCurve3(raw,false,'centripetal');
+    const pts=curve.getPoints(Math.max(24,road.points.length*18)).map(p=>({
+      x:p.x,z:p.z,y:road.bridge?8.5:road.elevated?7.5:terrainHeight(p.x,p.z),
+    }));
+    addRoad(scene,pts,road.width,{yOffset:road.bridge||road.elevated?.2:.38,marking:['arterial','boulevard','expressway'].includes(road.class)});
+    if(road.bridge||road.elevated){
+      const supportMat=M.concrete;
+      for(let i=5;i<pts.length-2;i+=8){
+        const p=pts[i],h=p.y-terrainHeight(p.x,p.z);
+        if(h<2)continue;
+        const pier=new THREE.Mesh(new THREE.BoxGeometry(2.8,h,3.4),supportMat);
+        pier.position.set(p.x,p.y-h/2,p.z);pier.castShadow=true;scene.add(pier);
+      }
+    }
+  }
+  for(const d of WORLD_ATLAS.districts)ellipseRoads(scene,d);
+}
+function addWater(scene){
+  const ocean=new THREE.Mesh(new THREE.PlaneGeometry(11000,18000),M.water);
+  ocean.rotation.x=-Math.PI/2;ocean.position.set(DATUM.x+11100,-4.7,DATUM.y);scene.add(ocean);
+  const bayShape=new THREE.Shape();bayShape.absellipse(0,0,1450,5650,0,Math.PI*2,false,0);
+  const bay=new THREE.Mesh(new THREE.ShapeGeometry(bayShape,64),M.water);
+  bay.rotation.x=-Math.PI/2;bay.position.set(DATUM.x+2800,-4.45,DATUM.y-50);scene.add(bay);
+  const marshShape=new THREE.Shape();marshShape.absellipse(0,0,2200,1900,0,Math.PI*2,false,0);
+  const marsh=new THREE.Mesh(new THREE.ShapeGeometry(marshShape,48),M.water);
+  marsh.rotation.x=-Math.PI/2;marsh.position.set(DATUM.x-5050,-4.4,DATUM.y+5350);scene.add(marsh);
+  for(const feature of WORLD_ATLAS.water.filter(w=>w.kind==='canal')){
+    const curve=new THREE.CatmullRomCurve3(feature.points.map(([x,z])=>new THREE.Vector3(DATUM.x+x*SCALE,-3.9,DATUM.y+z*SCALE)));
+    scene.add(roadMesh(curve.getPoints(90),34,M.water,0));
+  }
+}
+function addPalm(group,x,z,scale=1){
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.38*scale,.62*scale,9*scale,7),M.trunk);
+  trunk.position.set(x,4.5*scale,z);trunk.rotation.z=(rand(x,z,31)-.5)*.11;trunk.castShadow=true;group.add(trunk);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,leaf=new THREE.Mesh(new THREE.ConeGeometry(1.05*scale,8*scale,5),M.palm);
+    leaf.position.set(x+Math.sin(a)*3*scale,8.1*scale,z+Math.cos(a)*3*scale);
+    leaf.rotation.z=Math.cos(a)*.9;leaf.rotation.x=Math.sin(a)*.9+Math.PI/2;leaf.castShadow=true;group.add(leaf);
+  }
+}
+function addTree(group,x,z,scale=1){
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35*scale,.55*scale,5*scale,6),M.trunk);
+  trunk.position.set(x,2.5*scale,z);group.add(trunk);
+  const crown=new THREE.Mesh(new THREE.SphereGeometry(3.3*scale,8,6),M.palm);
+  crown.position.set(x,6*scale,z);crown.scale.y=.9;crown.castShadow=true;group.add(crown);
+}
+function addMass(group,buildings,x,z,w,d,h,style,seed){
+  const colors=PALETTES[style]||PALETTES.mixed;
+  const color=colors[Math.floor(rand(x,z,seed)*colors.length)];
+  const base=terrainHeight(x,z);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color,.88,style==='downtown'?.16:.02));
+  body.position.set(x,base+h/2,z);body.castShadow=true;body.receiveShadow=true;group.add(body);
+  buildings.push({x,z,w,d,h});
+  return {base,body};
+}
+function addHouse(group,buildings,x,z,seed,large=false){
+  const w=(large?19:13)+rand(x,z,seed)*12,d=(large?18:14)+rand(x,z,seed+1)*11,h=5.4+rand(x,z,seed+2)*3.5;
+  const {base}=addMass(group,buildings,x,z,w,d,h,large?'island-residential':'residential',seed+3);
+  const roofH=2.8+rand(x,z,seed+4)*1.8;
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,roofH,4),M.roof);
+  roof.position.set(x,base+h+roofH/2-.15,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;group.add(roof);
+  if(rand(x,z,seed+5)>.35){
+    const porch=new THREE.Mesh(new THREE.BoxGeometry(w*.62,.5,3.2),M.concrete);
+    porch.position.set(x,base+1.2,z+d/2+1.3);group.add(porch);
+  }
+  if(rand(x,z,seed+6)>.52)addPalm(group,x+w*.75,z+d*.62,.48+rand(x,z,seed+7)*.3);
+}
+function addDowntownBlock(group,buildings,cx,cz,seed){
+  const count=1+Math.floor(rand(cx,cz,seed)*3);
+  for(let i=0;i<count;i++){
+    const x=cx+(i-(count-1)/2)*38+(rand(cx,i,seed+1)-.5)*12,z=cz+(rand(cx,i,seed+2)-.5)*30;
+    const w=25+rand(x,z,seed+3)*24,d=26+rand(x,z,seed+4)*28,h=38+rand(x,z,seed+5)*150;
+    const {base}=addMass(group,buildings,x,z,w,d,Math.min(h,120),'downtown',seed+i);
+    if(h>78){
+      const towerW=w*(.58+rand(x,z,seed+6)*.18),towerD=d*(.58+rand(x,z,seed+7)*.18),towerH=h-Math.min(h,120);
+      const tower=new THREE.Mesh(new THREE.BoxGeometry(towerW,towerH,towerD),material('#71858b',.24,.42));
+      tower.position.set(x,base+Math.min(h,120)+towerH/2,z);tower.castShadow=true;group.add(tower);
+      buildings.push({x,z,w:towerW,d:towerD,h});
+      const crown=new THREE.Mesh(new THREE.BoxGeometry(towerW*.76,2,towerD*.76),M.white);
+      crown.position.set(x,base+h+1,z);group.add(crown);
+    }
+    const podium=new THREE.Mesh(new THREE.BoxGeometry(w+9,5,d+8),M.concrete);
+    podium.position.set(x,base+2.5,z);group.add(podium);
+    if(rand(x,z,seed+8)>.5){
+      const awning=new THREE.Mesh(new THREE.BoxGeometry(w*.72,1.1,2.2),material('#b6a17e'));
+      awning.position.set(x,base+4.5,z+d/2+1.3);group.add(awning);
+    }
+  }
+}
+function addArtDecoBlock(group,buildings,cx,cz,seed){
+  const w=25+rand(cx,cz,seed)*24,d=32+rand(cx,cz,seed+1)*26,h=26+rand(cx,cz,seed+2)*52;
+  const {base}=addMass(group,buildings,cx,cz,w,d,h,'art-deco',seed);
+  const upper=new THREE.Mesh(new THREE.BoxGeometry(w*.68,h*.28,d*.7),material('#e1d2b8'));
+  upper.position.set(cx,base+h*.78,cz);upper.castShadow=true;group.add(upper);
+  const crown=new THREE.Mesh(new THREE.BoxGeometry(w*.42,2.2,d*.48),M.white);
+  crown.position.set(cx,base+h*.93,cz);group.add(crown);
+  for(let n=-1;n<=1;n++){
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(1.4,h*.72,.8),M.white);
+    fin.position.set(cx+n*w*.25,base+h*.55,cz+d/2+.5);group.add(fin);
+  }
+  buildings.push({x:cx,z:cz,w:w*.68,d:d*.7,h:h*.28});
+}
+function addIndustrialBlock(group,buildings,cx,cz,seed){
+  const w=75+rand(cx,cz,seed)*65,d=55+rand(cx,cz,seed+1)*55,h=9+rand(cx,cz,seed+2)*10;
+  const {base}=addMass(group,buildings,cx,cz,w,d,h,'industrial',seed);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.82,.6,d*.78),M.concrete);
+  roof.position.set(cx,base+h+.3,cz);group.add(roof);
+  for(let i=0;i<3;i++){
+    const vent=new THREE.Mesh(new THREE.BoxGeometry(3,2.8,3),M.concrete);
+    vent.position.set(cx-w*.28+i*w*.28,base+h+1.7,cz);group.add(vent);
+  }
+  if(rand(cx,cz,seed+3)>.35){
     for(let i=0;i<4;i++){
-      const tx=22825+(i%2)*150,tz=19635+Math.floor(i/2)*125,h=52+i*13;
-      const tower=new THREE.Mesh(new THREE.BoxGeometry(38,h,38),mat(i%2?'#d8c7aa':'#a9c4c3'));
-      tower.position.set(tx,terrainHeight(tx,tz)+h/2+5,tz);tower.castShadow=true;group.add(tower);
-      const crown=new THREE.Mesh(new THREE.BoxGeometry(42,3,42),mat('#e6d9c2'));
-      crown.position.set(tx,tower.position.y+h/2,tz);group.add(crown);
-    }
-  }
-  if(owns(23550,20450)){
-    const arena=new THREE.Mesh(new THREE.CylinderGeometry(105,118,22,32,1,true),mat('#d2d0c3'));
-    arena.position.set(23550,terrainHeight(23550,20450)+11,20450);arena.castShadow=true;group.add(arena);
-    const roof=new THREE.Mesh(new THREE.CylinderGeometry(96,96,5,32),mat('#4b8585'));
-    roof.position.set(23550,terrainHeight(23550,20450)+24,20450);group.add(roof);
-  }
-  if(owns(21800,21100)){
-    const pierMat=mat('#b8a78a');
-    for(let i=0;i<5;i++){
-      const pier=new THREE.Mesh(new THREE.BoxGeometry(18,2,170),pierMat);
-      pier.position.set(21680+i*62,terrainHeight(21680+i*62,21100)+1,21100);group.add(pier);
+      const container=new THREE.Mesh(new THREE.BoxGeometry(12,2.8,2.5),material(i%2?'#8b5144':'#536c75'));
+      container.position.set(cx-w*.35+i*14,base+1.4,cz+d*.64);group.add(container);
     }
   }
 }
-function makeChunk(cx,cz) {
-  const group=new THREE.Group(), originX=cx*CHUNK,originZ=cz*CHUNK;
-  const geometry=new THREE.PlaneGeometry(CHUNK,CHUNK,12,12);
-  geometry.rotateX(-Math.PI/2);
-  const positions=geometry.attributes.position, colors=[];
+function addBlock(group,buildings,d,u,v,cx,cz,seed){
+  const count=d.style==='residential'||d.style==='island-residential'?5+Math.floor(rand(cx,cz,seed)*4):
+    d.style==='suburban'?4+Math.floor(rand(cx,cz,seed)*3):
+    d.style==='industrial'||d.style==='port'?1:1;
+  if(d.style==='downtown'){addDowntownBlock(group,buildings,cx,cz,seed);return;}
+  if(d.style==='art-deco'){addArtDecoBlock(group,buildings,cx,cz,seed);return;}
+  if(d.style==='industrial'||d.style==='port'){addIndustrialBlock(group,buildings,cx,cz,seed);return;}
+  if(d.style==='mixed'){
+    const h=18+rand(cx,cz,seed)*36,w=28+rand(cx,cz,seed+1)*24,depth=30+rand(cx,cz,seed+2)*26;
+    addMass(group,buildings,cx,cz,w,depth,h,'mixed',seed);
+    return;
+  }
+  for(let i=0;i<count;i++){
+    const cols=d.style==='residential'?3:2,rows=Math.ceil(count/cols);
+    const ox=(i%cols-(cols-1)/2)*34+(rand(cx,i,seed+1)-.5)*12;
+    const oz=(Math.floor(i/cols)-(rows-1)/2)*30+(rand(cx,i,seed+2)-.5)*10;
+    addHouse(group,buildings,cx+ox,cz+oz,seed+i,d.style==='island-residential');
+  }
+}
+function inChunk(x,z,cx,cz){
+  const ox=cx*CHUNK,oz=cz*CHUNK;
+  return x>=ox-CHUNK*.15&&x<ox+CHUNK*1.15&&z>=oz-CHUNK*.15&&z<oz+CHUNK*1.15;
+}
+function addPark(group,park,cx,cz){
+  const x=DATUM.x+park.x*SCALE,z=DATUM.y+park.z*SCALE;
+  if(Math.floor(x/CHUNK)!==cx||Math.floor(z/CHUNK)!==cz)return;
+  const g=new THREE.CircleGeometry(1,40);g.rotateX(-Math.PI/2);
+  const mesh=new THREE.Mesh(g,M.park);mesh.position.set(x,terrainHeight(x,z)+.16,z);mesh.scale.set(park.rx*SCALE,park.rz*SCALE,1);mesh.receiveShadow=true;group.add(mesh);
+  for(let i=0;i<22;i++){
+    const tx=x+(rand(x,i,51)-.5)*park.rx*SCALE*1.7,tz=z+(rand(z,i,52)-.5)*park.rz*SCALE*1.7;
+    const q=((tx-x)/(park.rx*SCALE))**2+((tz-z)/(park.rz*SCALE))**2;
+    if(q<.78&&!isWaterLocal(tx-DATUM.x,tz-DATUM.y))addPalm(group,tx,tz,.55+rand(tx,tz,53)*.65);
+  }
+}
+function addLandmark(group,buildings,l,cx,cz){
+  const x=DATUM.x+l.x*SCALE,z=DATUM.y+l.z*SCALE;
+  if(Math.floor(x/CHUNK)!==cx||Math.floor(z/CHUNK)!==cz)return;
+  const base=terrainHeight(x,z);
+  if(l.kind==='tower'){
+    const podium=new THREE.Mesh(new THREE.BoxGeometry(145,22,118),M.concrete);podium.position.set(x,base+11,z);group.add(podium);
+    const tower=new THREE.Mesh(new THREE.BoxGeometry(54,225,62),material('#6b858b',.2,.48));tower.position.set(x+8,base+22+112.5,z);tower.castShadow=true;group.add(tower);
+    const crown=new THREE.Mesh(new THREE.BoxGeometry(61,8,69),M.white);crown.position.set(x+8,base+246,z);group.add(crown);
+    buildings.push({x:x+8,z,w:54,d:62,h:225});
+  }else if(l.kind==='stadium'){
+    const bowl=new THREE.Mesh(new THREE.CylinderGeometry(115,130,28,48,1,true),M.concrete);bowl.position.set(x,base+14,z);bowl.castShadow=true;group.add(bowl);
+    const roof=new THREE.Mesh(new THREE.TorusGeometry(112,5,8,48),M.white);roof.rotation.x=Math.PI/2;roof.position.set(x,base+31,z);group.add(roof);
+  }else if(l.kind==='airport'){
+    const runway=new THREE.Mesh(new THREE.BoxGeometry(1250,.7,105),M.asphalt);runway.position.set(x,base+.3,z);group.add(runway);
+    const terminal=new THREE.Mesh(new THREE.BoxGeometry(260,18,70),M.white);terminal.position.set(x+120,base+9,z+145);terminal.castShadow=true;group.add(terminal);
+    for(let i=0;i<5;i++){const hangar=new THREE.Mesh(new THREE.BoxGeometry(72,18,48),M.concrete);hangar.position.set(x-220+i*92,base+9,z-150);group.add(hangar);}
+  }else if(l.kind==='port'){
+    const terminal=new THREE.Mesh(new THREE.BoxGeometry(230,24,115),M.white);terminal.position.set(x,base+12,z);terminal.castShadow=true;group.add(terminal);
+    for(let i=0;i<4;i++){
+      const crane=new THREE.Group();crane.position.set(x-95+i*62,base+5,z+105);
+      const mast=new THREE.Mesh(new THREE.BoxGeometry(3,72,3),material('#b77e4b'));mast.position.y=36;crane.add(mast);
+      const boom=new THREE.Mesh(new THREE.BoxGeometry(4,3,58),material('#b77e4b'));boom.position.set(0,70,27);crane.add(boom);group.add(crane);
+    }
+  }else if(l.kind==='hotel'){
+    for(let i=0;i<3;i++){
+      const w=66-i*12,h=44+i*12,d=80-i*18;
+      const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(i%2?'#d5c6ac':'#a9b8b1'));
+      b.position.set(x+i*15,base+h/2+i*12,z);b.castShadow=true;group.add(b);buildings.push({x:x+i*15,z,w,d,h});
+    }
+  }else if(l.kind==='marina'){
+    for(let i=0;i<7;i++){
+      const dock=new THREE.Mesh(new THREE.BoxGeometry(15,1.5,155),M.sand);
+      dock.position.set(x-105+i*34,base+.7,z+75);group.add(dock);
+      const pierHouse=new THREE.Mesh(new THREE.BoxGeometry(18,5,24),M.white);
+      pierHouse.position.set(x-105+i*34,base+3.2,z+10);group.add(pierHouse);
+    }
+  }
+}
+function makeChunk(cx,cz){
+  const group=new THREE.Group(),originX=cx*CHUNK,originZ=cz*CHUNK;
+  const geometry=new THREE.PlaneGeometry(CHUNK,CHUNK,20,20);geometry.rotateX(-Math.PI/2);
+  const positions=geometry.attributes.position,colors=[];
   for(let i=0;i<positions.count;i++){
-    const x=originX+positions.getX(i),z=originZ+positions.getZ(i);
+    const x=originX+CHUNK/2+positions.getX(i),z=originZ+CHUNK/2+positions.getZ(i);
     positions.setY(i,terrainHeight(x,z));
-    const {city,distance}=nearestCity(x,z);
-    const biome=nearestBiome(x,z);
-    const landColors={
-      'pacific-coast':'#748575','coastal-range':'#536b4e','high-desert':'#b69a73',
-      'river-plain':'#87936a','great-lakes':'#71836b','atlantic-estuary':'#89927b',
-      'subtropical-peninsula':'#718b61'
-    };
-    let color=new THREE.Color(landColors[biome.id]||'#65765a');
-    if(city && distance<city.radiusKm*SCALE*.68)color.lerp(new THREE.Color('#77796d'),.38);
-    const variation=(rand(Math.floor(x/80),Math.floor(z/80))-0.5)*.09;
-    color.offsetHSL(0,0,variation);colors.push(color.r,color.g,color.b);
+    const p=localPoint(x,z),{district,nearest,score}=districtAt(p.x,p.z);
+    const land=district?district.color:score<1.7?'#87977b':'#72866f';
+    const color=new THREE.Color(isWaterLocal(p.x,p.z)?'#397f8b':land);
+    color.offsetHSL(0,0,(rand(Math.floor(x/35),Math.floor(z/35),4)-.5)*.045);
+    colors.push(color.r,color.g,color.b);
   }
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
   const ground=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
-  ground.receiveShadow=true;group.add(ground);
+  ground.position.set(originX+CHUNK/2,0,originZ+CHUNK/2);ground.receiveShadow=true;group.add(ground);
   const buildings=[];
-  const minX=originX-CHUNK/2,maxX=originX+CHUNK/2,minZ=originZ-CHUNK/2,maxZ=originZ+CHUNK/2;
-  const centerX=(minX+maxX)/2,centerZ=(minZ+maxZ)/2;
-  const {city,distance}=nearestCity(centerX,centerZ);
-  const urban=city && distance<city.radiusKm*SCALE*.72;
-  if(urban){
-    const spacing=92, startX=Math.floor(minX/spacing)*spacing,startZ=Math.floor(minZ/spacing)*spacing;
-    for(let x=startX;x<maxX;x+=spacing)for(let z=startZ;z<maxZ;z+=spacing){
-      const bx=x+spacing/2,bz=z+spacing/2;
-      if(city.id==='san-amaro' && (Math.hypot(bx-22900,bz-19700)<190 || Math.hypot(bx-23550,bz-20450)<165 || Math.abs(bx-21800)<210 && Math.abs(bz-21100)<240))continue;
-      const edge=Math.hypot(bx-city.x*SCALE,bz-city.z*SCALE)/(city.radiusKm*SCALE*.72);
-      const density=1-smooth(.62,1.08,edge);
-      if(rand(x,z,1)>density*.9)continue;
-      const w=24+rand(x,z,2)*36,d=24+rand(x,z,3)*36;
-      const districtFactor=1-smooth(.15,.9,edge);
-      let h=10+rand(x,z,4)*(city.id==='crown-harbor'?170:city.id==='lakehaven'?105:city.id==='vesper-bay'?90:city.id==='san-amaro'?70:city.id==='red-mesa'?55:60);
-      h*=.4+districtFactor*.9;
-      if(rand(x,z,5)>.83)h*=1.8;
-      const baseY=terrainHeight(bx,bz);
-      const colors=palette[city.id],material=mat(colors[Math.floor(rand(x,z,6)*colors.length)]);
-      const building=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
-      building.position.set(bx,baseY+h/2,bz);building.castShadow=true;building.receiveShadow=true;group.add(building);
-      if(h>28){
-        const windows=new THREE.Mesh(new THREE.BoxGeometry(w+.12,.8,d+.12),materials.glass);
-        windows.position.set(bx,baseY+h*.68,bz);group.add(windows);
-      }
-      if(city.id==='san-amaro' && h>18){
-        const terrace=new THREE.Mesh(new THREE.BoxGeometry(w+1,.42,d+1),mat('#e2d6c1'));
-        terrace.position.set(bx,baseY+h*.46,bz);group.add(terrace);
-        const roofDeck=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.35,d*.72),mat('#e6dfcf'));
-        roofDeck.position.set(bx,baseY+h+.18,bz);group.add(roofDeck);
-      }
-      buildings.push({x:bx,z:bz,w,d,h});
-      if(rand(x,z,7)>.72){const scale=.75+rand(x,z,8)*.5;if(city.id==='san-amaro')addPalm(group,bx+35,bz+35,scale);else addTree(group,bx+35,bz+35,scale);}
+  for(const d of WORLD_ATLAS.districts){
+    const stepX=d.blockX+d.streetWidth,stepZ=d.blockZ+d.streetWidth;
+    const rx=d.rx*SCALE,rz=d.rz*SCALE;
+    const startU=-rx+stepX*.5,startV=-rz+stepZ*.5;
+    for(let u=startU;u<rx;u+=stepX)for(let v=startV;v<rz;v+=stepZ){
+      const p=districtTransform(d,u,v),dx=p.x-DATUM.x,dz=p.z-DATUM.y;
+      if((dx/rx)**2+(dz/rz)**2>.82)continue;
+      const wx=DATUM.x+p.x,wz=DATUM.y+p.z;
+      if(!inChunk(wx,wz,cx,cz)||isWaterLocal(dx,dz))continue;
+      const density=d.density*(.83+rand(wx,wz,5)*.3);
+      if(rand(wx,wz,6)>density)continue;
+      addBlock(group,buildings,d,u,v,wx,wz,Math.floor(rand(wx,wz,7)*10000));
     }
-    // A local street grid gives every streamed urban cell a connected street fabric.
-    for(let x=Math.floor(minX/spacing)*spacing;x<maxX;x+=spacing){
-      const road=new THREE.Mesh(new THREE.PlaneGeometry(13,CHUNK),materials.asphalt);
-      road.rotation.x=-Math.PI/2;road.position.set(x,terrainHeight(x,centerZ)+.55,centerZ);group.add(road);
-    }
-    for(let z=Math.floor(minZ/spacing)*spacing;z<maxZ;z+=spacing){
-      const road=new THREE.Mesh(new THREE.PlaneGeometry(CHUNK,13),materials.asphalt);
-      road.rotation.x=-Math.PI/2;road.position.set(centerX,terrainHeight(centerX,z)+.55,z);group.add(road);
-    }
-    if(city.id==='san-amaro')addSanAmaroLandmark(group,cx,cz);
-  } else {
-    // Rural cells are the majority of the state: forest, scrub, wetland,
-    // cultivated land and small service towns between the six urban cores.
-    const biome=nearestBiome(centerX,centerZ);
-    const treeCount=biome.id==='coastal-range'||biome.id==='great-lakes'?76:
-      biome.id==='subtropical-peninsula'?42:biome.id==='high-desert'?9:38;
-    for(let i=0;i<treeCount;i++){
-      const x=minX+rand(cx,i,11)*CHUNK,z=minZ+rand(cx,i,12)*CHUNK;
-      const {city:near,distance:d}=nearestCity(x,z);
-      if(near&&d<near.radiusKm*SCALE*.72)continue;
-      if(biome.id==='high-desert'){
-        const scrub=new THREE.Mesh(new THREE.IcosahedronGeometry(1.2+rand(cx,i,13)*2.2,0),mat('#8d805e'));
-        scrub.position.set(x,terrainHeight(x,z)+1,z);scrub.scale.set(1.8,.45,1.2);group.add(scrub);
-      }else if(biome.id==='subtropical-peninsula'||biome.id==='atlantic-estuary'){
-        addPalm(group,x,z,.7+rand(cx,i,13)*.9);
-      }else addTree(group,x,z,.8+rand(cx,i,13)*1.8);
-    }
-    if((biome.id==='river-plain'||biome.id==='great-lakes'||biome.id==='subtropical-peninsula')&&rand(cx,cz,14)>.28){
-      const fx=centerX+(rand(cx,cz,15)-.5)*250,fz=centerZ+(rand(cx,cz,16)-.5)*250;
-      const field=new THREE.Mesh(new THREE.BoxGeometry(210,.35,150),mat(biome.id==='subtropical-peninsula'?'#71845a':'#8c9564'));
-      field.position.set(fx,terrainHeight(fx,fz)+.08,fz);group.add(field);
-      const rowMat=mat('#a5a06c');
-      for(let row=-5;row<=5;row++){
-        const cropRow=new THREE.Mesh(new THREE.BoxGeometry(190,.22,1.8),rowMat);
-        cropRow.position.set(fx,terrainHeight(fx,fz)+.3,fz+row*11);group.add(cropRow);
-      }
-    }
-    if(rand(cx,cz,18)>.89){
-      const tx=centerX+(rand(cx,cz,19)-.5)*210,tz=centerZ+(rand(cx,cz,20)-.5)*210;
-      for(let n=0;n<7;n++){
-        const x=tx+(n%3-1)*42,z=tz+(Math.floor(n/3)-1)*42,h=6+rand(cx,n,21)*7;
-        const house=new THREE.Mesh(new THREE.BoxGeometry(23,h,20),mat(biome.id==='high-desert'?'#a98b6c':'#9b927e'));
-        house.position.set(x,terrainHeight(x,z)+h/2,z);house.castShadow=true;group.add(house);
-      }
-    }
-    if(rand(cx,cz,14)>.72){
-      const x=centerX+(rand(cx,cz,15)-.5)*220,z=centerZ+(rand(cx,cz,16)-.5)*220;
-      const h=7+rand(cx,cz,17)*8;
-      const farm=new THREE.Mesh(new THREE.BoxGeometry(34,h,28),mat('#8b7963'));
-      farm.position.set(x,terrainHeight(x,z)+h/2,z);farm.castShadow=true;group.add(farm);
-    }
+  }
+  for(const park of WORLD_ATLAS.parks)addPark(group,park,cx,cz);
+  for(const landmark of WORLD_ATLAS.landmarks)addLandmark(group,buildings,landmark,cx,cz);
+  // Street trees and palms are placed in verges and yards, not in a repetitive
+  // every-lot pattern. The distribution is deterministic across streamed cells.
+  for(let i=0;i<34;i++){
+    const x=originX+rand(cx,i,71)*CHUNK,z=originZ+rand(cx,i,72)*CHUNK;
+    const p=localPoint(x,z),{district}=districtAt(p.x,p.z);
+    if(!district||isWaterLocal(p.x,p.z))continue;
+    if(rand(x,z,73)>.48)continue;
+    const scale=.55+rand(x,z,74)*.55;
+    if(district.id==='solara-beach'||district.id==='palmetto-keys'||district.id==='little-palms')addPalm(group,x,z,scale);
+    else addTree(group,x,z,scale);
   }
   return {group,buildings};
 }
-function addWater(scene) {
-  const riverCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-7000,-2,-12000),new THREE.Vector3(-1000,-2,-8500),new THREE.Vector3(6500,-2,-3500),new THREE.Vector3(17000,-2,4000)]);
-  scene.add(roadMesh(riverCurve.getPoints(180),310,-2,materials.water));
-  const addPlane=(w,d,x,z,color=materials.water)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),color);m.rotation.x=-Math.PI/2;m.position.set(x,-2,z);scene.add(m);};
-  // Pacific edge, Great Lake, Crown tidal estuary and Palmetto Bay.
-  addPlane(15000,65000,-36500,0);
-  addPlane(15000,10500,16000,-19000);
-  addPlane(7000,15500,33000,-2500);
-  addPlane(8500,9000,24500,25500);
-  addPlane(4500,16000,27000,11500);
-}
-export function createWorld(scene) {
-  scene.add(new THREE.HemisphereLight('#dce9ef','#525b4b',1.5));
-  const sun=new THREE.DirectionalLight('#fff0d7',2.15);
-  sun.position.set(6500,9000,3000);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-  sun.shadow.camera.left=-1400;sun.shadow.camera.right=1400;sun.shadow.camera.top=1400;sun.shadow.camera.bottom=-1400;sun.shadow.camera.far=18000;sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.bias=-.00025;scene.add(sun,sun.target);
+export function createWorld(scene){
+  scene.add(new THREE.HemisphereLight('#dcebf0','#53634f',1.55));
+  const sun=new THREE.DirectionalLight('#fff0d8',2.1);
+  sun.position.set(DATUM.x+4200,8500,DATUM.y-3200);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.camera.left=-1700;sun.shadow.camera.right=1700;sun.shadow.camera.top=1700;sun.shadow.camera.bottom=-1700;sun.shadow.camera.far=12000;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00025;
+  scene.add(sun,sun.target);
   addWater(scene);
-  // Intercity highways are continuous splined corridors, independent of streamed city cells.
-  const routes=[];
-  for(const route of WORLD_ATLAS.routes){
-    const points=routePoints(route.connects);
-    if(points.length<2)continue;
-    const curve=new THREE.CatmullRomCurve3(points);
-    const sampled=curve.getPoints(240);
-    const mesh=roadMesh(sampled,route.class==='interstate'?34:route.class==='expressway'?27:21,2);
-    mesh.frustumCulled=true;scene.add(mesh);routes.push({id:route.id,name:route.name,mesh});
-  }
+  addPrimaryRoads(scene);
   const chunks=new Map(),buildings=[];
-  const spawn=new THREE.Vector3(23000,0,20000);
+  const spawn=new THREE.Vector3(DATUM.x,DATUM.y===undefined?0:0,DATUM.y);
+  spawn.y=terrainHeight(spawn.x,spawn.z);
   const world={
-    sun,buildings,spawn,routes,materials,bounds:36000,chunkSize:CHUNK,heightAt:terrainHeight,
+    sun,buildings,spawn,routes:WORLD_ATLAS.roads,bounds:7200,chunkSize:CHUNK,heightAt:terrainHeight,
+    map:WORLD_ATLAS,
+    pedestrianSpawns:[
+      [-80,-35],[95,-60],[-240,110],[260,85],[-330,-180],[360,-220],
+      [-1850,1320],[-2100,1450],[-1680,1110],[-3450,220],[-3650,80],
+      [-150,-3250],[280,-3400],[500,-3000],[4700,-800],[4800,250],[4450,900],
+      [-3700,3100],[-3900,3300],[-3100,3550],
+    ].map(([x,z])=>new THREE.Vector3(DATUM.x+x,DATUM.y+z,0)).map(p=>new THREE.Vector3(p.x,terrainHeight(p.x,p.y),p.y)),
+    vehicleSpawns:[
+      [-110,-95],[125,-115],[-260,40],[295,35],[-390,-280],[410,-320],
+      [-1850,1050],[-2150,1550],[-3450,400],[-3550,-300],
+      [-80,-3400],[380,-3450],[4550,-1200],[4750,650],[3200,2700],[850,3250],
+    ].map(([x,z])=>new THREE.Vector3(DATUM.x+x,terrainHeight(DATUM.x+x,DATUM.y+z),DATUM.y+z)),
     update(position){
-      const cx=Math.floor(position.x/CHUNK),cz=Math.floor(position.z/CHUNK);
-      const needed=new Set();
+      const cx=Math.floor(position.x/CHUNK),cz=Math.floor(position.z/CHUNK),needed=new Set();
       for(let x=cx-ACTIVE_RADIUS;x<=cx+ACTIVE_RADIUS;x++)for(let z=cz-ACTIVE_RADIUS;z<=cz+ACTIVE_RADIUS;z++){
         const key=x+','+z;needed.add(key);
-        if(!chunks.has(key)){
-          const chunk=makeChunk(x,z);scene.add(chunk.group);chunks.set(key,chunk);
-        }
+        if(!chunks.has(key)){const chunk=makeChunk(x,z);scene.add(chunk.group);chunks.set(key,chunk);}
       }
       for(const [key,chunk] of chunks){
         if(!needed.has(key)){scene.remove(chunk.group);chunk.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});chunks.delete(key);}
       }
-      buildings.length=0;
-      for(const chunk of chunks.values())buildings.push(...chunk.buildings);
+      buildings.length=0;for(const chunk of chunks.values())buildings.push(...chunk.buildings);
     },
   };
   world.update(spawn);
