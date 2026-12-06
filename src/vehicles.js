@@ -83,10 +83,9 @@ export class VehicleSystem{
     // touching the player's movement or character-turning code.
     player.cameraRig.update(dt,car.group.position,car.heading,Math.abs(car.speed)>.15);
 
-    // Subtle body-roll cue under cornering, increasing with speed.
-    const targetRoll=THREE.MathUtils.clamp(-car.steer*speedRatio*.006,-.006,.006);
-    car.cameraRoll=THREE.MathUtils.damp(car.cameraRoll||0,targetRoll,3.5,dt);
-    camera.rotation.z=car.cameraRoll;
+    // Keep the driving camera level. Applying roll directly to the camera's
+    // Euler rotation after lookAt can produce disorienting orientation changes.
+    camera.rotation.z=0;
 
     // Very restrained speed softness only; no screen-space streak overlay.
     const blur=THREE.MathUtils.smoothstep(speedRatio,.35,1)*.14;
