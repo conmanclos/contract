@@ -60,6 +60,7 @@ function updateClock(dt){
   ui.setClock(hours+':'+minutes);
   const night=day<6||day>19;
   world.sun.intensity=night?.55:1;
+  world.sun.target.position.copy(player.position);
   world.sun.position.set(player.position.x+Math.cos(day/24*Math.PI*2)*6500,player.position.y+(night?2200:8500),player.position.z+Math.sin(day/24*Math.PI*2)*6000);
   scene.fog.density=night?.00062:.00042;
 }
