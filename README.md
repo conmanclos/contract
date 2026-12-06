@@ -30,7 +30,9 @@ Open the local URL printed by Vite (normally http://localhost:5173).
 
 - Third-person 3D camera and controllable character
 - A generated city blockout with a road grid, district character, waterfront, buildings, palms and street props
-- Drivable and enterable street vehicles
+- Drivable and enterable street vehicles with basic building collision
+- Ambient pedestrians moving along sidewalk routes
+- Visible contract target characters at active objectives
 - Contract board with three authored starter contracts
 - Objective marker, target interaction and safehouse return loop
 - Cash, notoriety and completed-contract tracking
