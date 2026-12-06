@@ -105,5 +105,5 @@ window.addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 });
 
-window.addEventListener('beforeunload', () => save.write({ ...profile, money: missions.money, notoriety: missions.notoriety, position: player.position.toArray() }));
+window.addEventListener('beforeunload', () => save.write({ ...save.data, money: missions.money, notoriety: missions.notoriety, completed: [...missions.completed], position: player.position.toArray() }));
 ui.showIntro();
