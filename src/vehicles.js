@@ -86,7 +86,7 @@ export class VehicleSystem{
     // on the next frame, so this never accumulates or flips the camera.
     camera.up.set(0,1,0);
     player.cameraRig.update(dt,car.group.position,car.heading,Math.abs(car.speed)>.15);
-    const targetRoll=THREE.MathUtils.clamp(-car.steer*speedRatio*.035,-.035,.035);
+    const targetRoll=THREE.MathUtils.clamp(-car.steer*speedRatio*.01745,-.01745,.01745);
     car.cameraRoll=THREE.MathUtils.damp(car.cameraRoll||0,targetRoll,4.5,dt);
     camera.rotateZ(car.cameraRoll);
 
