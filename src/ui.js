@@ -9,7 +9,7 @@ export class GameUI{
     <div class="hud-right"><div class="clock">09:30</div><div class="cash" id="cash">$1,500</div><div class="wanted" id="wanted">NOTORIETY <span>—</span></div></div>
     <div class="objective" id="objective"><small>CURRENT OBJECTIVE</small><b>Free roam</b><span>Open your phone to browse available contracts</span></div>
     <div class="direction-indicator" id="direction-indicator" aria-label="Facing direction"><span></span></div>
-    <div class="aim-reticle" id="aim-reticle"><i></i><i></i><i></i><i></i></div>
+    <div class="aim-reticle" id="aim-reticle"><i></i><i></i><i></i><i></i></div><div class="hit-confirm" id="hit-confirm"><i></i><i></i><i></i><i></i><b id="hit-label"></b></div>
     <div class="weapon-status" id="weapon-status"><b>SERVICE PISTOL</b><span>12 / 60</span></div>
     <div class="interaction" id="interaction">E <span>INTERACT</span></div>
     <div class="controls"><kbd>W A S D</kbd> MOVE <i>·</i> <kbd>SHIFT</kbd> RUN <i>·</i> <kbd>LMB</kbd> FIRE <i>·</i> <kbd>R</kbd> RELOAD <i>·</i> <kbd>TAB</kbd> WEAPONS <i>·</i> <kbd>E</kbd> INTERACT</div>
@@ -129,8 +129,14 @@ export class GameUI{
 
  updateWeaponHUD(weapons){
   const el=this.root.querySelector('#weapon-status');if(!el||!weapons)return;
-  const s=weapons.getStatus();el.innerHTML='<b>'+s.name+(s.reloading?' · RELOADING':'')+'</b><span>'+s.ammo+' / '+s.reserve+'</span>';
+  const s=weapons.getStatus();el.innerHTML='<b>'+s.name+(s.reloading?' · RELOADING':'')+'</b><span>'+s.ammo+' <small>/ '+s.reserve+'</small></span>';
   el.classList.toggle('empty-ammo',s.ammo===0);
+ }
+ hitMarker(result){
+  const marker=this.root.querySelector('#hit-confirm');if(!marker)return;
+  const label=this.root.querySelector('#hit-label');label.textContent=result?.killed?'ELIMINATED':result?.actor==='person'?'HIT':'';
+  marker.classList.remove('show','kill');void marker.offsetWidth;marker.classList.add('show');if(result?.killed)marker.classList.add('kill');
+  clearTimeout(this.hitMarkerTimer);this.hitMarkerTimer=setTimeout(()=>marker.classList.remove('show','kill'),230);
  }
  showWeaponWheel(weapons){
   if(this.weaponWheelVisible||this.hasOverlay())return;
