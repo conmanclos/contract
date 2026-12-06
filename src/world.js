@@ -56,7 +56,8 @@ function roadMesh(points,width,y=0.8) {
     const prev=points[Math.max(0,i-1)], next=points[Math.min(points.length-1,i+1)];
     const dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;
     const nx=-dz/len*width/2,nz=dx/len*width/2,p=points[i];
-    vertices.push(p.x+nx,y,p.z+nz,p.x-nx,y,p.z-nz);
+    const py=p.y ?? y;
+    vertices.push(p.x+nx,py,p.z+nz,p.x-nx,py,p.z-nz);
     if(i<points.length-1){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
   }
   const geometry=new THREE.BufferGeometry();
