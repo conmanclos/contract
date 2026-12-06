@@ -49,7 +49,7 @@ export class GameUI{
  drawMap(canvas,large=false){
   const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
   c.fillStyle='#182127';c.fillRect(0,0,w,h);
-  const scale=large?.0092:.0021,cx=w/2,cy=h/2;
+  const scale=large ? 0.0092 : 0.0021,cx=w/2,cy=h/2;
   const point=(x,z)=>[cx+x*scale,cy+z*scale];
   // Water bodies and the broad regional landmass.
   c.fillStyle='#315b68';c.fillRect(0,0,w,h);
