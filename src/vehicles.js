@@ -27,6 +27,9 @@ export class VehicleSystem{
     const spots=[[0,-60],[0,60],[-92,0],[92,0],[0,152],[0,-152],[-184,0],[184,0],[-92,152],[92,-152]];
     spots.forEach((p,i)=>this.cars.push(makeCar(scene,x+p[0],z+p[1],i)));
     this.cameraTarget=new THREE.Vector3();
+    this.effects=document.createElement('div');
+    this.effects.className='driving-effects';
+    document.body.appendChild(this.effects);
   }
 
   spawn(type,position,heading=0){
@@ -40,7 +43,7 @@ export class VehicleSystem{
   }
   nearest(position,radius=4){let best=null,d=radius;for(const car of this.cars){if(car.occupied)continue;const n=car.group.position.distanceTo(position);if(n<d){d=n;best=car;}}return best;}
   enter(car,player){this.active=car;car.occupied=true;player.hide(true);player.inVehicle=true;}
-  exit(player){if(!this.active)return;const car=this.active;const side=new THREE.Vector3(Math.cos(car.heading),0,-Math.sin(car.heading)).multiplyScalar(2.1);player.position.copy(car.group.position).add(side);player.position.y=this.world.heightAt(player.position.x,player.position.z);player.heading=car.heading;player.root.position.copy(player.position);player.hide(false);player.inVehicle=false;car.occupied=false;this.active=null;}
+  exit(player){if(!this.active)return;const car=this.active;this.effects.style.opacity='0';cameraSafeReset(this.effects);const side=new THREE.Vector3(Math.cos(car.heading),0,-Math.sin(car.heading)).multiplyScalar(2.1);player.position.copy(car.group.position).add(side);player.position.y=this.world.heightAt(player.position.x,player.position.z);player.heading=car.heading;player.root.position.copy(player.position);player.hide(false);player.inVehicle=false;car.occupied=false;this.active=null;}
   isDriving(){return !!this.active;}
   update(dt,keys,player,camera,world){
     const car=this.active;if(!car)return;
@@ -57,11 +60,15 @@ export class VehicleSystem{
       car.speed=THREE.MathUtils.damp(car.speed,0,2.6,dt);
     }
 
-    // Smooth steering, with less bite at speed and natural reverse behavior.
-    car.steer=THREE.MathUtils.damp(car.steer||0,steerInput,8.5,dt);
+    // A car cannot yaw while stationary. Steering changes wheel angle; the
+    // vehicle's forward speed converts that angle into a gradual turn.
+    car.steer=THREE.MathUtils.damp(car.steer||0,steerInput,6.5,dt);
     const speedRatio=Math.min(Math.abs(car.speed)/maxForward,1);
-    const steeringRate=.42+1.35*(1-speedRatio*.48);
-    car.heading+=car.steer*steeringRate*dt*Math.sign(car.speed||1);
+    const steeringAngle=car.steer*.24*(1-speedRatio*.38);
+    const wheelbase=2.7;
+    if(Math.abs(car.speed)>.18){
+      car.heading+=Math.abs(car.speed)/wheelbase*Math.tan(steeringAngle)*dt*Math.sign(car.speed);
+    }
     car.group.rotation.y=car.heading;
 
     const old=car.group.position.clone();
@@ -78,6 +85,20 @@ export class VehicleSystem{
     // Reuse the same mouse-look and follow behavior as walking, without
     // touching the player's movement or character-turning code.
     player.cameraRig.update(dt,car.group.position,car.heading,Math.abs(car.speed)>.15);
+
+    // Subtle body-roll cue under cornering, increasing with speed.
+    const targetRoll=THREE.MathUtils.clamp(-car.steer*speedRatio*.075,-.075,.075);
+    car.cameraRoll=THREE.MathUtils.damp(car.cameraRoll||0,targetRoll,5.5,dt);
+    camera.rotation.z+=car.cameraRoll;
+
+    // Lightweight speed blur and peripheral streaks; fades out when stopped.
+    const effects=this.effects;
+    if(effects){
+      const intensity=THREE.MathUtils.smoothstep(speedRatio,.18,.9);
+      effects.style.opacity=String(intensity*.72);
+      effects.style.setProperty('--speed-blur',String((intensity*.65).toFixed(3))+'px');
+      effects.style.setProperty('--speed-streak',String((intensity*.32).toFixed(3)));
+    }
   }
   speed(){return this.active?Math.abs(this.active.speed):0;}
 }
