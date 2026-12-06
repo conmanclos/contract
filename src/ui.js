@@ -65,7 +65,8 @@ export class GameUI{
   c.fillStyle='#b3a889';c.beginPath();[[4.15,-5.6],[5.65,-5.4],[5.7,5.5],[4.05,5.65]].forEach(([x,z],i)=>{const p=point(x,z);i?c.lineTo(...p):c.moveTo(...p);});c.closePath();c.fill();
   c.fillStyle='#397b88';c.fillRect(point(5.65,-7)[0],0,w-point(5.65,-7)[0],h);
   ellipse(2.8,-.05,1.25,5.65,0,'#397b88');
-  ellipse(-5.05,5.3,2.2,1.9,0,'#397b88');
+  ellipse(-5.05,5.3,2.2,1.9,0,'#657d61');
+  ellipse(-5.05,5.35,1.15,.85,0,'#397b88');
   // District footprints are deliberately different in shape and street grain.
   const districtColors={
    central:'rgba(182,187,181,.84)','little-palms':'rgba(176,166,137,.86)','west-haven':'rgba(130,151,121,.88)',
