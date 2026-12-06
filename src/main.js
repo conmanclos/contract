@@ -6,6 +6,7 @@ import { AmbientNPCs } from './npcs.js';
 import { MissionSystem } from './missions.js';
 import { SaveGame } from './save.js';
 import { GameUI } from './ui.js';
+import { WeaponSystem } from './weapons.js';
 import './style.css';
 
 const mount=document.querySelector('#game');
@@ -27,12 +28,15 @@ const player=new Player(scene,camera,profile,world,renderer.domElement);
 const vehicles=new VehicleSystem(scene,world);
 const npcs=new AmbientNPCs(scene,world);
 const missions=new MissionSystem(scene,world,save);
-const ui=new GameUI({profile,save,missions,player,vehicles,scene,camera,renderer});
+const weapons=new WeaponSystem(scene,player,camera,npcs,missions);
+const ui=new GameUI({profile,save,missions,player,vehicles,weapons,scene,camera,renderer});
+weapons.onChange=()=>ui.updateWeaponHUD(weapons);
 scene.userData.worldHeightAt=world.heightAt;
 let elapsed=0;
 const keys=new Set();
 window.addEventListener('keydown',event=>{
-  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code))event.preventDefault();
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(event.code))event.preventDefault();
+  if(event.code==='Tab'&&!event.repeat&&!ui.hasOverlay())ui.showWeaponWheel(weapons);
   if(!event.repeat){
     if(event.code==='KeyP')ui.togglePhone();
     if(event.code==='KeyM')ui.toggleMap();
@@ -40,10 +44,20 @@ window.addEventListener('keydown',event=>{
     if(event.code==='F4')ui.toggleCheats();
     if(event.code==='Escape')ui.closeOverlays();
     if(event.code==='KeyE')interact();
+    if(event.code==='KeyR'&&!ui.hasOverlay()&&!ui.weaponWheelVisible)weapons.beginReload();
+    if(event.code==='Digit1')weapons.select(0);
+    if(event.code==='Digit2')weapons.select(1);
+    if(event.code==='Digit3')weapons.select(2);
   }
   keys.add(event.code);
 });
-window.addEventListener('keyup',event=>keys.delete(event.code));
+window.addEventListener('keyup',event=>{
+  if(event.code==='Tab')ui.hideWeaponWheel(weapons);
+  keys.delete(event.code);
+});
+window.addEventListener('mousedown',event=>{
+  if(event.button===0&&!ui.hasOverlay()&&!ui.weaponWheelVisible&&!vehicles.isDriving())weapons.fire();
+});
 window.addEventListener('blur',()=>keys.clear());
 
 function interact(){
@@ -77,7 +91,8 @@ function frame(){
     missions.update(dt,player.position);
   }
   npcs.update(dt);
-  ui.update(player,vehicles,missions,dt);
+  weapons.update(dt);
+  ui.update(player,vehicles,missions,dt,weapons);
   renderer.render(scene,camera);
 }
 frame();
