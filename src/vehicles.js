@@ -15,7 +15,7 @@ export class VehicleSystem{
   constructor(scene,world){
     this.scene=scene;this.world=world;this.cars=[];this.active=null;
     const x=world.spawn.x,z=world.spawn.z;
-    const spots=[[-37,20],[0,-20],[37,45],[74,-10],[-74,60],[111,-60],[148,90],[-148,-90],[74,-130],[185,20]];
+    const spots=[[0,-60],[0,60],[-92,0],[92,0],[0,152],[0,-152],[-184,0],[184,0],[-92,152],[92,-152]];
     spots.forEach((p,i)=>this.cars.push(makeCar(scene,x+p[0],z+p[1],i)));
     this.cameraTarget=new THREE.Vector3();
   }
