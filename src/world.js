@@ -267,7 +267,8 @@ function addPark(group,park,cx,cz){
   const x=DATUM.x+park.x*SCALE,z=DATUM.y+park.z*SCALE;
   if(Math.floor(x/CHUNK)!==cx||Math.floor(z/CHUNK)!==cz)return;
   const g=new THREE.CircleGeometry(1,40);g.rotateX(-Math.PI/2);
-  const mesh=new THREE.Mesh(g,M.park);mesh.position.set(x,terrainHeight(x,z)+.16,z);mesh.scale.set(park.rx*SCALE,park.rz*SCALE,1);mesh.receiveShadow=true;group.add(mesh);
+  const mesh=new THREE.Mesh(g,park.id==='arrival-square'?M.sidewalk:M.park);mesh.position.set(x,terrainHeight(x,z)+.16,z);mesh.scale.set(park.rx*SCALE,park.rz*SCALE,1);mesh.receiveShadow=true;group.add(mesh);
+  if(park.id==='arrival-square')return;
   for(let i=0;i<22;i++){
     const tx=x+(rand(x,i,51)-.5)*park.rx*SCALE*1.7,tz=z+(rand(z,i,52)-.5)*park.rz*SCALE*1.7;
     const q=((tx-x)/(park.rx*SCALE))**2+((tz-z)/(park.rz*SCALE))**2;
