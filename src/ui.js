@@ -1,10 +1,11 @@
+import { WORLD_ATLAS } from './world-map.js';
 const money=n=>'$'+Math.floor(n).toLocaleString('en-US');
 export class GameUI{
  constructor(ctx){Object.assign(this,ctx);this.root=document.querySelector('#ui-root');this.overlay=null;this.toastTimer=null;this.lastAutosave=0;this.build();}
  build(){
   this.root.innerHTML=`
    <div class="hud">
-    <div class="brand"><span class="brand-mark">C</span><div><b>CONTRACT</b><small>THE MERIDIAN STATE · SINGLE PLAYER</small></div></div>
+    <div class="brand"><span class="brand-mark">C</span><div><b>CONTRACT</b><small>SAN AMARO · SINGLE PLAYER</small></div></div>
     <div class="hud-right"><div class="clock">09:30</div><div class="cash" id="cash">$1,500</div><div class="wanted" id="wanted">NOTORIETY <span>—</span></div></div>
     <div class="objective" id="objective"><small>CURRENT OBJECTIVE</small><b>Free roam</b><span>Open your phone to browse available contracts</span></div>
     <div class="direction-indicator" id="direction-indicator" aria-label="Facing direction"><span></span></div>
@@ -33,7 +34,7 @@ export class GameUI{
  showOverlay(html){this.closeOverlays();const host=this.root.querySelector('#overlay-host');const wrap=document.createElement('div');wrap.className='overlay';wrap.innerHTML=html;host.appendChild(wrap);this.overlay=wrap;return wrap;}
  togglePhone(){if(this.overlay){this.closeOverlays();return;}this.phone();}
  phone(){
-  const el=this.showOverlay(`<section class="phone-panel"><header><div><small>MERIDIAN MOBILE</small><h2>CONTRACTOR</h2></div><button class="close">×</button></header><div class="phone-balance"><small>AVAILABLE BALANCE</small><strong>${money(this.missions.money)}</strong><span>LOCAL PROFILE · OFFLINE SAVE</span></div><div class="app-grid">
+  const el=this.showOverlay(`<section class="phone-panel"><header><div><small>SAN AMARO MOBILE</small><h2>CONTRACTOR</h2></div><button class="close">×</button></header><div class="phone-balance"><small>AVAILABLE BALANCE</small><strong>${money(this.missions.money)}</strong><span>LOCAL PROFILE · OFFLINE SAVE</span></div><div class="app-grid">
   <button data-app="contracts"><b>◎</b><span>Contracts</span></button><button data-app="profile"><b>◉</b><span>Profile</span></button><button data-app="map"><b>⌖</b><span>City map</span></button><button data-app="garage"><b>▰</b><span>Vehicles</span></button><button data-app="save"><b>▤</b><span>Save data</span></button><button data-app="settings"><b>⚙</b><span>Settings</span></button></div><footer>NO SIGNAL REQUIRED · YOUR SAVE STAYS IN THIS BROWSER</footer></section>`);
   el.querySelector('.close').onclick=()=>this.closeOverlays();
   el.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>{const app=b.dataset.app;if(app==='contracts')this.contracts();else if(app==='map')this.map();else if(app==='profile')this.profile();else if(app==='garage')this.garage();else if(app==='save')this.savePanel();else this.settings();});
@@ -46,41 +47,55 @@ export class GameUI{
  }
  toggleMap(){if(this.overlay){this.closeOverlays();return;}this.map();}
  map(){
-  const el=this.showOverlay(`<section class="app-window map-window"><header><div><small>MERIDIAN STATE / NAVIGATION</small><h2>WORLD MAP</h2></div><button class="close">×</button></header><canvas id="big-map" width="720" height="520"></canvas><p class="muted">One continuous 72 × 56 km world. Explore six metropolitan regions, rural corridors and intercity highways.</p></section>`);
+  const el=this.showOverlay(`<section class="app-window map-window"><header><div><small>SAN AMARO / NAVIGATION</small><h2>CITY MAP</h2></div><button class="close">×</button></header><canvas id="big-map" width="720" height="520"></canvas><p class="muted">San Amaro is the only playable region in this prototype phase. Explore its mainland districts, bay causeways, beach island, port and southern wetlands.</p></section>`);
   el.querySelector('.close').onclick=()=>this.closeOverlays();this.drawMap(el.querySelector('canvas'),true);
  }
  drawMap(canvas,large=false){
   const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
-  c.fillStyle='#182127';c.fillRect(0,0,w,h);
-  const scale=large ? 0.0092 : 0.0021,cx=w/2,cy=h/2;
+  c.fillStyle='#214d59';c.fillRect(0,0,w,h);
+  const scale=large?34:12,cx=w*.47,cy=h*.49;
   const point=(x,z)=>[cx+x*scale,cy+z*scale];
-  // Water bodies and the broad regional landmass.
-  c.fillStyle='#315b68';c.fillRect(0,0,w,h);
-  c.fillStyle='#65765a';c.beginPath();c.ellipse(cx,cy,w*.47,h*.47,0,0,Math.PI*2);c.fill();
-  c.fillStyle='#416d79';c.beginPath();c.ellipse(...point(16000,-19000),15000*scale,10500*scale,0,0,Math.PI*2);c.fill();
-  c.beginPath();c.ellipse(...point(33000,-2500),7000*scale,15500*scale,0,0,Math.PI*2);c.fill();
-  c.beginPath();c.ellipse(...point(24500,25500),8500*scale,9000*scale,0,0,Math.PI*2);c.fill();
-  const cities=[['Vesper Bay',-27000,-5000,'#8bb4c2'],['Red Mesa',-5000,2000,'#c89b70'],['Lakehaven',13000,-17000,'#a6b7ba'],['Ironwood',23000,-12000,'#b4aaa0'],['Crown Harbor',30000,-1000,'#d2c3a5'],['San Amaro',23000,20000,'#9ddcff']];
-  const routes=[[0,1,2,3,4],[0,5],[2,3],[3,4],[4,5],[5,1]];
-  c.strokeStyle='#c5c3a9';c.lineWidth=large?3:1;
-  for(const route of routes){c.beginPath();route.forEach((idx,i)=>{const p=point(cities[idx][1],cities[idx][2]);if(i)c.lineTo(p[0],p[1]);else c.moveTo(p[0],p[1]);});c.stroke();}
-  cities.forEach(([name,x,z,color])=>{const p=point(x,z);c.fillStyle=color;c.beginPath();c.arc(p[0],p[1],large?7:3,0,Math.PI*2);c.fill();if(large){c.fillStyle='#edf1ed';c.font='11px sans-serif';c.fillText(name,p[0]+10,p[1]-8);}});
-
-  const player=point(this.player.position.x,this.player.position.z);
-  const arrowLength=large?18:9,arrowWidth=large?9:4.5;
-  const heading=this.currentHeading??this.player.heading;
-  const dx=Math.sin(heading),dy=Math.cos(heading);
-  const px=-dy,py=dx;
-  c.fillStyle='#8ce2d2';c.strokeStyle='#092027';c.lineWidth=large?2:1;
-  c.beginPath();
+  const ellipse=(x,z,rx,rz,angle=0,fill='#71856b',stroke=null)=>{
+   const p=point(x,z);c.beginPath();c.ellipse(p[0],p[1],rx*scale,rz*scale,angle,0,Math.PI*2);
+   c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1.2;c.stroke();}
+  };
+  // Mainland, the tidal bay, the barrier island and the open Atlantic.
+  c.fillStyle='#647b62';c.beginPath();
+  [[-7.2,-7], [1.45,-7],[1.45,7.2],[-7.2,7.2]].forEach(([x,z],i)=>{const p=point(x,z);i?c.lineTo(...p):c.moveTo(...p);});c.closePath();c.fill();
+  c.fillStyle='#b3a889';c.beginPath();[[4.15,-5.6],[5.65,-5.4],[5.7,5.5],[4.05,5.65]].forEach(([x,z],i)=>{const p=point(x,z);i?c.lineTo(...p):c.moveTo(...p);});c.closePath();c.fill();
+  c.fillStyle='#397b88';c.fillRect(point(5.65,-7)[0],0,w-point(5.65,-7)[0],h);
+  ellipse(2.8,-.05,1.45,5.65,0,'#397b88');
+  ellipse(-5.05,5.3,2.2,1.9,0,'#397b88');
+  // District footprints are deliberately different in shape and street grain.
+  const districtColors={
+   central:'rgba(182,187,181,.84)','little-palms':'rgba(176,166,137,.86)','west-haven':'rgba(130,151,121,.88)',
+   northshore:'rgba(143,163,144,.88)',ironpoint:'rgba(130,140,133,.9)','solara-beach':'rgba(204,184,151,.94)',
+   'palmetto-keys':'rgba(170,183,147,.92)',port:'rgba(139,151,147,.9)'
+  };
+  for(const d of WORLD_ATLAS.districts)ellipse(d.x,d.z,d.rx,d.rz,d.angle,districtColors[d.id]||'#9ca58d','rgba(35,48,43,.28)');
+  for(const park of WORLD_ATLAS.parks)ellipse(park.x,park.z,park.rx,park.rz,0,'#426b4b');
+  // Major roads follow the authored bends and connect neighbourhoods rather
+  // than imposing one universal rectangular grid.
+  for(const road of WORLD_ATLAS.roads){
+   c.beginPath();road.points.forEach(([x,z],i)=>{const p=point(x,z);i?c.lineTo(...p):c.moveTo(...p);});
+   c.strokeStyle=road.class==='expressway'?'#e7d8a7':road.class==='causeway'?'#f0e2bd':'#d0c8ad';
+   c.lineWidth=Math.max(1.3,road.width*scale/150);c.lineCap='round';c.lineJoin='round';c.stroke();
+  }
+  c.font='600 10px sans-serif';c.textAlign='center';c.fillStyle='#f1f0e8';
+  for(const d of WORLD_ATLAS.districts){const p=point(d.x,d.z);c.fillText(d.name.toUpperCase(),p[0],p[1]);}
+  c.font='9px sans-serif';c.fillStyle='#d5e5e4';c.fillText('BISCAYNE BAY',point(2.8,-.05)[0],point(2.8,-.05)[1]);
+  c.fillText('ATLANTIC OCEAN',point(6.25,-5.7)[0],point(6.25,-5.7)[1]);
+  const localX=this.player.position.x-WORLD_ATLAS.datum.x*1000,localZ=this.player.position.z-WORLD_ATLAS.datum.z*1000;
+  const player=point(localX/1000,localZ/1000),arrowLength=large?13:8,arrowWidth=large?7:4;
+  const heading=this.currentHeading??this.player.heading,dx=Math.sin(heading),dy=Math.cos(heading),px=-dy,py=dx;
+  c.fillStyle='#9ddcff';c.strokeStyle='#10252b';c.lineWidth=2;c.beginPath();
   c.moveTo(player[0]+dx*arrowLength,player[1]+dy*arrowLength);
   c.lineTo(player[0]-dx*arrowLength*.65+px*arrowWidth,player[1]-dy*arrowLength*.65+py*arrowWidth);
   c.lineTo(player[0]-dx*arrowLength*.65-px*arrowWidth,player[1]-dy*arrowLength*.65-py*arrowWidth);
   c.closePath();c.fill();c.stroke();
-  if(this.missions.active){const m=point(this.missions.active.x,this.missions.active.z);c.fillStyle='#e5b966';c.beginPath();c.arc(m[0],m[1],large?7:3,0,Math.PI*2);c.fill();}
-  const safe=point(23000,20000);c.strokeStyle='#8ce2d2';c.lineWidth=large?2:1;c.beginPath();c.arc(safe[0],safe[1],large?12:5,0,Math.PI*2);c.stroke();
+  if(this.missions.active){const m=point((this.missions.active.x-WORLD_ATLAS.datum.x*1000)/1000,(this.missions.active.z-WORLD_ATLAS.datum.z*1000)/1000);c.fillStyle='#e8bd70';c.beginPath();c.arc(m[0],m[1],6,0,Math.PI*2);c.fill();}
+  const safe=point(-1.85,1.35);c.strokeStyle='#9ddcff';c.lineWidth=2;c.beginPath();c.arc(safe[0],safe[1],10,0,Math.PI*2);c.stroke();
  }
-
  toggleCheats(){if(this.overlay){this.closeOverlays();return;}this.cheats();}
  cheats(){
   const el=this.showOverlay(`<section class="app-window"><header><div><small>DEVELOPER TOOLS / SAN AMARO TESTING</small><h2>CHEAT MENU</h2></div><button class="close">×</button></header>
@@ -130,7 +145,7 @@ export class GameUI{
  }
  showIntro(){
   if(this.save.data.profile?.introSeen)return;
-  const el=this.showOverlay(`<section class="intro-panel"><div class="eyebrow">NOVA ORIGINAL · FIRST PROTOTYPE</div><div class="intro-title">CONTRACT<span>.</span></div><p class="intro-sub">THE MERIDIAN STATE IS OPEN.</p><p class="intro-copy">A city of opportunity, quiet deals and unfinished business. Start with a name, a little cash, and your first lead.</p><div class="intro-actions"><button class="primary" id="begin">ENTER THE CITY</button><button class="subtle" id="customize">CREATE YOUR CONTRACTOR</button></div><div class="intro-foot">PROTOTYPE 0.1 · LOCAL SINGLE-PLAYER SAVE</div></section>`);
+  const el=this.showOverlay(`<section class="intro-panel"><div class="eyebrow">NOVA ORIGINAL · FIRST PROTOTYPE</div><div class="intro-title">CONTRACT<span>.</span></div><p class="intro-sub">SAN AMARO IS OPEN.</p><p class="intro-copy">A city of opportunity, quiet deals and unfinished business. Start with a name, a little cash, and your first lead.</p><div class="intro-actions"><button class="primary" id="begin">ENTER THE CITY</button><button class="subtle" id="customize">CREATE YOUR CONTRACTOR</button></div><div class="intro-foot">PROTOTYPE 0.1 · LOCAL SINGLE-PLAYER SAVE</div></section>`);
   el.querySelector('#begin').onclick=()=>{this.save.write({...this.save.data,profile:{...this.profile,introSeen:true}});this.closeOverlays();};
   el.querySelector('#customize').onclick=()=>{this.closeOverlays();this.profile();};
  }
