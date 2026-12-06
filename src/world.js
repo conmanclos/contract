@@ -82,6 +82,44 @@ function addTree(group,x,z,scale=1) {
   const crown=new THREE.Mesh(new THREE.ConeGeometry(5*scale,12*scale,7),materials.leaf);
   crown.position.set(x,11*scale,z);crown.castShadow=true;group.add(crown);
 }
+
+function addPalm(group,x,z,scale=1) {
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.42*scale,.72*scale,10*scale,7),materials.trunk);
+  trunk.position.set(x,5*scale,z);trunk.rotation.z=(rand(x,z,31)-.5)*.12;trunk.castShadow=true;group.add(trunk);
+  for(let i=0;i<7;i++){
+    const angle=i*Math.PI*2/7,leaf=new THREE.Mesh(new THREE.ConeGeometry(1.15*scale,8.5*scale,5),materials.leaf);
+    leaf.position.set(x+Math.sin(angle)*3.2*scale,8.8*scale,z+Math.cos(angle)*3.2*scale);
+    leaf.rotation.z=Math.cos(angle)*.95;leaf.rotation.x=Math.sin(angle)*.95+Math.PI/2;
+    leaf.castShadow=true;group.add(leaf);
+  }
+}
+function addSanAmaroLandmark(group,cx,cz) {
+  const within=(px,pz,r)=>Math.hypot(cx*CHUNK-px,cz*CHUNK-pz)<r+CHUNK*.8;
+  if(within(22900,19700,260)){
+    const podium=new THREE.Mesh(new THREE.BoxGeometry(190,5,150),mat('#d6c6a7'));
+    podium.position.set(22900,terrainHeight(22900,19700)+2.5,19700);group.add(podium);
+    for(let i=0;i<4;i++){
+      const tx=22825+(i%2)*150,tz=19635+Math.floor(i/2)*125,h=52+i*13;
+      const tower=new THREE.Mesh(new THREE.BoxGeometry(38,h,38),mat(i%2?'#d8c7aa':'#a9c4c3'));
+      tower.position.set(tx,terrainHeight(tx,tz)+h/2+5,tz);tower.castShadow=true;group.add(tower);
+      const crown=new THREE.Mesh(new THREE.BoxGeometry(42,3,42),mat('#e6d9c2'));
+      crown.position.set(tx,tower.position.y+h/2,tz);group.add(crown);
+    }
+  }
+  if(within(23550,20450,300)){
+    const arena=new THREE.Mesh(new THREE.CylinderGeometry(105,118,22,32,1,true),mat('#d2d0c3'));
+    arena.position.set(23550,terrainHeight(23550,20450)+11,20450);arena.castShadow=true;group.add(arena);
+    const roof=new THREE.Mesh(new THREE.CylinderGeometry(96,96,5,32),mat('#4b8585'));
+    roof.position.set(23550,terrainHeight(23550,20450)+24,20450);group.add(roof);
+  }
+  if(within(21800,21100,320)){
+    const pierMat=mat('#b8a78a');
+    for(let i=0;i<5;i++){
+      const pier=new THREE.Mesh(new THREE.BoxGeometry(18,2,170),pierMat);
+      pier.position.set(21680+i*62,terrainHeight(21680+i*62,21100)+1,21100);group.add(pier);
+    }
+  }
+}
 function makeChunk(cx,cz) {
   const group=new THREE.Group(), originX=cx*CHUNK,originZ=cz*CHUNK;
   const geometry=new THREE.PlaneGeometry(CHUNK,CHUNK,12,12);
@@ -129,7 +167,7 @@ function makeChunk(cx,cz) {
         windows.position.set(bx,baseY+h*.68,bz);group.add(windows);
       }
       buildings.push({x:bx,z:bz,w,d,h});
-      if(rand(x,z,7)>.72)addTree(group,bx+35,bz+35,.75+rand(x,z,8)*.5);
+      if(rand(x,z,7)>.72){const scale=.75+rand(x,z,8)*.5;if(city.id==='san-amaro')addPalm(group,bx+35,bz+35,scale);else addTree(group,bx+35,bz+35,scale);}
     }
     // A local street grid gives every streamed urban cell a connected street fabric.
     for(let x=Math.floor(minX/spacing)*spacing;x<maxX;x+=spacing){
@@ -140,13 +178,14 @@ function makeChunk(cx,cz) {
       const road=new THREE.Mesh(new THREE.PlaneGeometry(CHUNK,13),materials.asphalt);
       road.rotation.x=-Math.PI/2;road.position.set(centerX,terrainHeight(centerX,z)+.55,z);group.add(road);
     }
+    if(city.id==='san-amaro')addSanAmaroLandmark(group,cx,cz);
   } else {
     // Rural cells: deterministic tree clusters, fields, ridgelines and occasional farm structures.
     for(let i=0;i<24;i++){
       const x=minX+rand(cx,i,11)*CHUNK,z=minZ+rand(cx,i,12)*CHUNK;
       const {city:near,distance:d}=nearestCity(x,z);
       if(near?.id==='red-mesa' || d<near.radiusKm*SCALE*1.35)continue;
-      addTree(group,x,z,.8+rand(cx,i,13)*1.8);
+      if(near?.id==='san-amaro')addPalm(group,x,z,.8+rand(cx,i,13)*.8);else addTree(group,x,z,.8+rand(cx,i,13)*1.8);
     }
     if(rand(cx,cz,14)>.72){
       const x=centerX+(rand(cx,cz,15)-.5)*220,z=centerZ+(rand(cx,cz,16)-.5)*220;
