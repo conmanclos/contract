@@ -315,6 +315,22 @@ function addBlock(group,buildings,d,u,v,cx,cz,seed){
     addHouse(group,buildings,cx+ox,cz+oz,seed+i,d.style==='island-residential');
   }
 }
+function nearPrimaryRoad(x,z,buffer=18){
+  for(const road of WORLD_ATLAS.roads){
+    for(let i=1;i<road.points.length;i++){
+      const a=road.points[i-1],b=road.points[i];
+      if(segmentDistance(x,z,a[0]*SCALE,a[1]*SCALE,b[0]*SCALE,b[1]*SCALE)<road.width/2+buffer)return true;
+    }
+  }
+  return false;
+}
+function nearDistrictStreet(d,x,z){
+  const dx=x-d.x*SCALE,dz=z-d.z*SCALE,c=Math.cos(d.angle),s=Math.sin(d.angle);
+  const u=dx*c+dz*s,v=-dx*s+dz*c,stepX=d.blockX+d.streetWidth,stepZ=d.blockZ+d.streetWidth;
+  const mod=(n,m)=>((n%m)+m)%m;
+  const du=mod(u+d.rx*SCALE-stepX*.5,stepX),dv=mod(v+d.rz*SCALE-stepZ*.5,stepZ);
+  return Math.min(du,stepX-du)<d.streetWidth*.5+7||Math.min(dv,stepZ-dv)<d.streetWidth*.5+7;
+}
 function inChunk(x,z,cx,cz){
   const ox=cx*CHUNK,oz=cz*CHUNK;
   return x>=ox&&x<ox+CHUNK&&z>=oz&&z<oz+CHUNK;
@@ -392,7 +408,7 @@ function makeChunk(cx,cz){
     const startU=-rx+stepX,startV=-rz+stepZ;
     for(let u=startU;u<rx;u+=stepX)for(let v=startV;v<rz;v+=stepZ){
       const p=districtTransform(d,u,v),dx=p.x-DATUM.x,dz=p.z-DATUM.y;
-      if((dx/rx)**2+(dz/rz)**2>.82)continue;
+      if((u/rx)**2+(v/rz)**2>.82)continue;
       const wx=DATUM.x+p.x,wz=DATUM.y+p.z;
       if(!inChunk(wx,wz,cx,cz)||isWaterLocal(dx,dz))continue;
       // Keep the arrival square, civic landmarks and park footprints open;
@@ -417,7 +433,8 @@ function makeChunk(cx,cz){
   for(let i=0;i<34;i++){
     const x=originX+rand(cx,i,71)*CHUNK,z=originZ+rand(cx,i,72)*CHUNK;
     const p=localPoint(x,z),{district}=districtAt(p.x,p.z);
-    if(isWaterLocal(p.x,p.z))continue;
+    if(isWaterLocal(p.x,p.z)||nearPrimaryRoad(p.x,p.z,22))continue;
+    if(district&&nearDistrictStreet(district,p.x,p.z))continue;
     const scale=.55+rand(x,z,74)*.55;
     if(!district){
       const marsh=((p.x+5050)/2200)**2+((p.z-5250)/1900)**2;
