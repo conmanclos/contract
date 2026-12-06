@@ -1,120 +1,125 @@
-# CONTRACT — World Atlas
+# CONTRACT — San Amaro City Plan
 
-**World name:** The Meridian State (working name)  
-**Playable world:** One continuous, seamless open world  
-**Map phase:** Phase 1 / Step 1 — geography and macro-layout  
-**Status:** Macro atlas implemented in the browser as an early streamed 3D graybox. This is a playable foundation, not final terrain, city art or completed district production.
+**Playable region:** San Amaro only  
+**World phase:** City foundation / authored urban layout  
+**Status:** First-pass authored city graybox. The six-region state map is deliberately out of scope while this city is rebuilt.
 
-## Design promise
+## The goal
 
-The world is a fictional American mega-region inspired by the geographic character of California, Florida, Nevada, New York, Chicago and Detroit. It is not a collage of six real cities. Those references inform climate, architecture, infrastructure, industry and urban rhythm; every city, street grid, landmark, company and neighborhood in CONTRACT is original.
+San Amaro must read as a real coastal American city with a reason for every district, road, waterway and edge condition. It is not a grid of interchangeable blocks, and it is not a collection of disconnected themed zones.
 
-The player can travel between every region without a city-selection screen, loading gate or disconnected map. Mountains, water, farmland, suburbs, industrial belts and smaller towns create the transitions that make the distance feel earned.
+This phase is about urban structure before final art assets:
+- A legible mainland, tidal bay and barrier island.
+- A coherent street hierarchy with arterial roads, boulevards, local streets, causeways and industrial access.
+- Neighborhoods with distinct street grain, density and land use.
+- Parks, civic spaces, port infrastructure, an airport, stadium, marina and beach frontage placed as part of the plan.
+- A gradual transition from downtown to residential districts, industry and wetlands.
+- A city map that describes the playable city rather than an unrelated regional atlas.
 
-## Macro geography
+The current geometry remains placeholder massing. It is not final architecture, landscaping, traffic, interiors or finished environment art.
 
-The initial world-planning envelope is approximately **72 km west-to-east by 56 km north-to-south**. This is a planning scale, not a promise that every square metre is densely built or that the first browser build streams the full area at final fidelity.
+## Geographic datum and scale
 
-- **West:** Pacific coastline, sea cliffs, coves, beaches, coastal mountains and a major port metropolis.
-- **West-central interior:** high mountain spine, pine forests, reservoirs, canyon passes and alpine roads.
-- **Central interior:** high desert, salt flats, dry lake, mesas, solar fields, freight routes and isolated settlements.
-- **North-east:** a vast freshwater lake and its river outlet, with two distinct industrial/financial metropolitan areas on different shores.
-- **East:** Atlantic-facing coast, barrier islands, tidal estuary, dense old-city waterfront and outer boroughs.
-- **South-east:** a long subtropical peninsula with wetlands, mangrove-like coastal ecology, canals, causeways, resort towns and hurricane-shaped coastal infrastructure.
-- **South-central:** broad river delta, agricultural plain, freight junctions and smaller county seats.
+The downtown datum is world coordinate **(23,000 m east, 20,000 m south)**. The city plan uses local kilometres relative to that point: X increases east, Z increases south.
 
-The coastline and lake system are deliberately irregular. Avoid a rectangular island, a flat plane with water pasted on one edge, or a simple ring-road city.
+The authored planning envelope is approximately 14.4 km east-west by 14.4 km north-south. The built-up area is not a rectangle: the mainland tapers toward the southern marsh, Biscayne Bay cuts into the eastern edge, and a narrow barrier island follows the Atlantic shore.
 
-## Six metropolitan identities
+### Land and water
 
-### 1. Vesper Bay — Pacific metropolis
-California inspiration. A long coastal city built between the ocean and steep inland hills. Its identity comes from a working container port, a dense downtown basin, hillside neighborhoods, film/creative districts, beach towns, canyon roads and expensive northern enclaves. The city should stretch along the coast rather than form one circular downtown.
+- **Mainland:** western and central landmass, with the civic core close to the bay.
+- **Biscayne Bay:** long north-south tidal water body separating downtown from the barrier island.
+- **Barrier island:** narrow strip east of the bay, carrying Solara Beach and Palmetto Keys.
+- **Atlantic Ocean:** open water east of the island, with a changing coastal edge.
+- **Palmetto Marsh:** low, wet southern-western fringe with mangrove habitat.
+- **Canal network:** Little River, Garden Canal and Port Channel drain inland neighborhoods toward the bay and port.
 
-### 2. San Amaro — subtropical peninsula metropolis
-Florida inspiration and the existing CONTRACT setting name. A warm, humid coastal metro on the south-east peninsula: canals, causeways, barrier islands, marinas, mangrove wetlands, art-deco-inspired hotel strips, inland suburbs, a cruise/freight port and a modern downtown. Keep the existing San Amaro identity, but expand it from a single compact city into a major region.
+The causeway is the principal mainland-to-island connection. It should feel like a real piece of infrastructure with a clear approach, bridge span and landing, not a road painted across water.
 
-### 3. Red Mesa — interior desert basin
-Nevada inspiration. A bright, dry basin ringed by rust-red mountains, with a resort/entertainment strip, older low-rise neighborhoods, a casino-and-convention core, airfield, dry lake, mining settlements, solar installations and long highway approaches. The city must not be only casinos: its outskirts and industrial/service economy matter.
+## District plan
 
-### 4. Crown Harbor — Atlantic megacity
-New York inspiration. The densest urban environment in the world: multiple borough-like districts, a historic street grid, financial towers, civic core, waterfront parks, elevated and underground transit, bridges, tunnels, ferries, dense mixed-use neighborhoods and a major harbor. Its skyline is a landmark visible from across the estuary.
+### Central San Amaro
+The civic and commercial center sits on the mainland near the bayfront. Its street blocks are compact and slightly irregular, with a few taller office and residential towers, mid-rise mixed-use streets, a civic plaza and a waterfront park. The skyline should be concentrated here rather than spread uniformly across the entire city.
 
-### 5. Lakehaven — Great Lakes metropolis
-Chicago inspiration. A major city on the south-western shore of the inland freshwater lake. Give it a broad river/canal system, monumental civic architecture, a recognizable central skyline, elevated rail, lakefront parks, beaches, freight yards and a strong neighborhood grid. The lakefront is a major public space, not a decorative border.
+### Little Palms
+An older, dense residential neighborhood south-west of downtown. Smaller blocks, narrow local streets, detached homes, duplexes, corner shops and mature palms. The starter safehouse is here. It should feel lived-in and connected to the center without looking like a suburban subdivision.
 
-### 6. Ironwood — industrial river metropolis
-Detroit inspiration. A separate city east/south-east of Lakehaven, connected by a busy river strait, bridges, freight rail and industrial suburbs. Its identity is automotive manufacturing, old factory districts, supplier parks, warehouses, worker neighborhoods, music venues, a revitalized riverfront and a modern design/engineering corridor. Balance decline and renewal; do not portray the whole city as abandoned.
+### West Haven
+A lower-density mainland neighborhood with curving residential streets, larger lots, school/church/community parcels and green verges. Its road pattern intentionally departs from the central grid.
 
-## Spatial relationships
+### Northshore
+A mixed northern district with a stadium, neighborhood retail, apartment buildings and a large public park. A curving parkway carries traffic around its northern edge and feeds the central boulevard system.
 
-Coordinates use kilometres from the map centre. X increases east; Z increases south. These are macro anchors for the world data, not exact street addresses.
+### Ironpoint
+The western-southern employment and industrial district. Larger parcels, warehouses, service roads, freight yards and port-related businesses. Its block sizes and road widths are deliberately larger than residential areas.
 
-| Anchor | Approx. X | Approx. Z | Geographic role |
-|---|---:|---:|---|
-| Vesper Bay | -27 | -5 | Pacific coast |
-| Red Mesa | -5 | 2 | Inland desert basin |
-| Lakehaven | 13 | -17 | South-west Great Lakes shore |
-| Ironwood | 23 | -12 | River strait east of the lake |
-| Crown Harbor | 30 | -1 | Atlantic harbor |
-| San Amaro | 23 | 20 | Subtropical peninsula |
+### Port San Amaro
+A working cruise and freight waterfront south of downtown. Terminal buildings, container yards, service roads, loading aprons and crane silhouettes. The port is a functional industrial edge, not a decorative collection of docks.
 
-Keep meaningful travel distance between city centres. The countryside between them is designed space, not empty padding.
+### Solara Beach
+A narrow barrier-island resort and entertainment strip. Art-deco-inspired hotel massing, a coastal boulevard, smaller side streets, beach access and public gardens. The island is separated from the mainland by the bay and reached by the San Amaro Causeway.
 
-## Regional transitions and connective tissue
+### Palmetto Keys
+A quieter southern island neighborhood with lower-density homes, marinas, palms and access to the southern coastal road. It provides a transition from the resort strip to the city's southern waterfront.
 
-- Vesper Bay to Red Mesa: coastal foothills → pine/high desert pass → dry basin. One spectacular interstate pass and several slower canyon roads.
-- Red Mesa to Lakehaven: desert edge → scrubland → agricultural plateau → river valley → freshwater shoreline.
-- Lakehaven to Ironwood: continuous outer suburbs and freight infrastructure, then a major river/strait crossing. Their downtowns remain distinct.
-- Ironwood to Crown Harbor: older industrial towns → forested ridges → dense commuter belt → tidal estuary and harbor approaches.
-- Crown Harbor to San Amaro: outer coastal plain → wetlands and river delta → subtropical peninsula. Long bridges and causeways are signature routes.
-- San Amaro to Vesper Bay: southern coast and agricultural interior → rolling dry country → western mountains → Pacific coastal plain. This is the long cross-world drive.
+## Road hierarchy
 
-Every major route needs intermediate towns, service stations, rest stops, motels, industrial parks, scenic overlooks and occasional unexpected locations. Do not fill the map with identical repeated suburbs.
+The network is authored around a small number of recognizable routes. Local streets are generated within district footprints and inherit each district's block dimensions and street character.
 
-## Primary transport network
+- **Biscayne Boulevard:** primary north-south mainland spine, linking Northshore, downtown and the southern city.
+- **Flagler Avenue:** major east-west commercial street terminating at the bayfront.
+- **Palm Avenue:** diagonal mainland arterial that ties the western neighborhoods into the central grid and southern port approaches.
+- **Northshore Parkway:** elevated northern distributor, skirting the stadium and feeding the downtown approaches.
+- **Port Connector:** wide southern industrial route linking Ironpoint, the port and the mainland arterial network.
+- **San Amaro Causeway:** signature bridge across Biscayne Bay to Solara Beach.
+- **Ocean Drive:** barrier-island coastal boulevard.
+- **Marina Drive:** island-side waterfront route connecting beach and marina districts.
+- **Palmetto Parkway:** southern mainland boulevard, terminating before the bay and marsh edge.
 
-- **Meridian Interstate:** the principal cross-country route linking Vesper Bay, Red Mesa, Lakehaven and the eastern corridor.
-- **Coastal Parkway:** a slower scenic route along the Pacific-facing coast, with cliff sections, beach towns and port access.
-- **Lake Shore Expressway:** links Lakehaven and Ironwood while following the freshwater coast.
-- **Atlantic Beltway:** distributes traffic around Crown Harbor and its outer boroughs.
-- **Peninsula Causeway:** the signature route into San Amaro, crossing wetlands, tidal channels and barrier islands.
-- **Freight spine:** rail and industrial roads connect the western port, desert logistics yards, Lakehaven's freight district, Ironwood's factories and the eastern harbor.
-- **Secondary network:** county roads, canyon routes, farm roads, old highways, bridge approaches and neighbourhood streets provide alternatives to the interstates.
+Local streets are not one universal square grid. Central blocks are compact; Little Palms is tighter; West Haven and Palmetto Keys use curved residential streets; Ironpoint and the port use broad industrial parcels; Solara Beach uses a narrow island street pattern.
 
-Roads should follow terrain and land use. Avoid a uniform grid outside urban cores. Use interchanges sparingly and make each major junction legible from the road.
+## Landmarks and public realm
 
-## Landscape and environmental rules
+The first graybox plan reserves distinct footprints for:
+- Civic tower and arrival square in the central district.
+- Northshore stadium and park.
+- Mainland airport and terminal apron.
+- Cruise terminal and working port.
+- Solara Beach hotel cluster and beachfront.
+- Island marina and docks.
+- Bayfront Commons, Civic Green, Solara Gardens and Palmetto Mangrove Reserve.
 
-- Elevation must shape sightlines, road grades, skyline reveals and neighbourhood boundaries.
-- Water has a drainage logic: rivers flow from uplands to lake, estuary or sea; wetlands sit in low areas; reservoirs sit upstream.
-- The desert has dry washes and seasonal flood channels. Do not place lush lawns everywhere.
-- The peninsula has floodplains, canals, marsh edges and raised causeways. Do not make all of it beach.
-- The Great Lakes region has temperate seasons, broad deciduous tree cover and lake-effect weather potential.
-- The Pacific region has coastal fog, dry hills and greener mountain pockets.
-- Weather and vegetation change gradually across transition zones rather than switching abruptly at an invisible line.
+Landmark clearances and park parcels are excluded from ordinary building placement. They must remain legible open spaces rather than being filled by procedural buildings.
 
-## City structure standard
+## Procedural rules
 
-Each metro is composed of a recognisable central core, multiple neighbourhoods, an employment/industrial edge, suburbs, transport hubs and a rural/outer ring. Each neighbourhood needs a reason to exist: topography, age, industry, transit, wealth, port access, campus, tourism or civic function.
+Procedural placement is allowed to fill authored district blocks, not invent the city's overall structure.
 
-A district is not complete because it has a label. It needs a distinct street pattern, building massing, public realm, vegetation, traffic profile, signage language, ambient sound and a small number of memorable landmarks.
+- District boundaries, street hierarchy, shoreline, waterways, bridges and landmark positions come from `src/world-map.js`.
+- Terrain, building lots, trees and placeholder building massing are generated deterministically from coordinates.
+- Buildings sit inside blocks between streets; they must not spawn on road centerlines, parks, plazas, canals or landmark footprints.
+- Building typology changes by district. Downtown massing, residential houses, industrial sheds and Art Deco hotel silhouettes must not be interchangeable boxes with different heights.
+- Chunk streaming changes what is loaded, not the underlying city plan. Roads and district geometry must remain continuous across chunk boundaries.
+- The existing character movement and vehicle handling are not part of this world-layout pass.
 
-## World production and streaming
+## Production sequence
 
-The map is authored as a continuous coordinate space but built and streamed in cells. The initial planning cell size is 1 km, with smaller sub-cells for dense downtowns and larger aggregation for remote terrain. A cell definition should eventually own terrain, roads, render assets, collision, navigation, traffic lanes, spawn points, entrances, district metadata and ambient rules.
+1. **City layout:** landform, water, districts, road hierarchy, bridges, parks and landmark footprints.
+2. **Blockout validation:** drive and walk every major route; inspect district transitions, collision, streaming seams and sightlines.
+3. **Asset integration:** use the project's available environment assets to replace placeholder building and street massing with authored architecture.
+4. **Street life:** traffic, pedestrians, signage, street furniture, lighting, sounds and storefronts.
+5. **Interiors and gameplay:** shops, safehouses, mission spaces, parking, access points and district-specific activities.
 
-Use authored geography and road corridors first. Procedural placement may fill validated areas, but must not decide the macro coastline, city silhouettes, major roads or landmark locations. All random generation must be deterministic and seeded. The browser runtime must stream around the player; do not attempt to render the entire 72 × 56 km world at full detail at once.
+Do not start broad asset dressing until the layout has been tested and accepted. A detailed building on top of a bad street plan is still a bad city.
 
-## Quality gates for Step 1
+## Current limitations and acceptance gates
 
-Step 1 is not complete until:
-- The continuous coastline, lake, river, mountain and desert layout is coherent.
-- All six metro anchors have distinct geography and enough room to grow.
-- Every metro is connected by at least two viable routes where geography permits.
-- The countryside between metros has authored points of interest and believable land use.
-- Road grades and bridges respect terrain and water.
-- The world map UI can communicate the whole region and the player's position.
-- Streaming-cell boundaries do not create visible seams or artificial loading walls.
-- The player can travel across regional boundaries without a scene transition.
+This implementation is an authored first-pass graybox, not a finished realistic city. It still requires in-game visual inspection and route testing. The assistant has not performed a live browser playtest.
 
-The current runtime is an early macro-world graybox. It does not yet satisfy all quality gates above: bridge engineering, alternate regional routes, authored towns/landmarks, detailed district identities, and seam/performance playtesting remain open. Buildings, interiors, shop placement and detailed interaction points belong to later steps.
+The layout phase should not be called complete until:
+- Downtown, residential, industrial, beach and island districts are visually distinct from one another.
+- The bay, mainland shoreline, island and wetlands read clearly from street level and on the map.
+- The causeway connects both sides without floating roads, broken approaches or missing collision.
+- Major roads connect logically; local roads do not dead-end arbitrarily or cross water without bridges.
+- Buildings occupy blocks and respect streets, parks, canals and landmark clearances.
+- The player can move through each district without visible chunk seams or severe frame-rate drops.
+- The city has a recognizable skyline and meaningful long-distance sightlines.
