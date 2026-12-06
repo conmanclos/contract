@@ -78,9 +78,46 @@ function roadMesh(points,width,mat,yOffset=.25){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();
   return new THREE.Mesh(g,mat);
 }
+function segmentIntersection(a,b,c,d){
+  const rx=b.x-a.x,rz=b.z-a.z,sx=d.x-c.x,sz=d.z-c.z,den=rx*sz-rz*sx;
+  if(Math.abs(den)<1e-5)return null;
+  const qx=c.x-a.x,qz=c.z-a.z,t=(qx*sz-qz*sx)/den,u=(qx*rz-qz*rx)/den;
+  return t>=0&&t<=1&&u>=0&&u<=1?{x:a.x+t*rx,z:a.z+t*rz,dx:rx,dz:rz}:null;
+}
+function addCanalBridges(scene,points,width){
+  const canals=WORLD_ATLAS.water.filter(w=>w.kind==='canal'&&w.points);
+  const placed=[];
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i];
+    for(const canal of canals)for(let j=1;j<canal.points.length;j++){
+      const c={x:DATUM.x+canal.points[j-1][0]*SCALE,z:DATUM.y+canal.points[j-1][1]*SCALE};
+      const d={x:DATUM.x+canal.points[j][0]*SCALE,z:DATUM.y+canal.points[j][1]*SCALE};
+      const hit=segmentIntersection(a,b,c,d);if(!hit)continue;
+      if(placed.some(p=>Math.hypot(p.x-hit.x,p.z-hit.z)<45))continue;
+      placed.push(hit);
+      const length=38,dir=Math.hypot(hit.dx,hit.dz)||1,ux=hit.dx/dir,uz=hit.dz/dir;
+      const deck=[];
+      for(const t of [-1,-.6,0,.6,1]){
+        const x=hit.x+ux*t*length,z=hit.z+uz*t*length;
+        const rise=5.8*(1-Math.abs(t));
+        deck.push({x,z,y:terrainHeight(x,z)+rise});
+      }
+      scene.add(roadMesh(deck,width+5,M.sidewalk,.12));
+      scene.add(roadMesh(deck,width,M.asphalt,.3));
+      const rails=new THREE.Group();rails.position.set(hit.x,terrainHeight(hit.x,hit.z)+5.9,hit.z);
+      rails.rotation.y=Math.atan2(ux,uz);
+      for(const side of [-1,1]){
+        const rail=new THREE.Mesh(new THREE.BoxGeometry(.38,1.05,length*1.72),M.concrete);
+        rail.position.set(side*(width/2+1.4),.55,0);rails.add(rail);
+      }
+      scene.add(rails);
+    }
+  }
+}
 function addRoad(scene,points,width,options={}){
   const sidewalk=roadMesh(points,width+5,M.sidewalk,.12);sidewalk.receiveShadow=true;scene.add(sidewalk);
   const road=roadMesh(points,width,options.material||M.asphalt,options.yOffset??.3);road.receiveShadow=true;scene.add(road);
+  addCanalBridges(scene,points,width);
   if(options.marking){
     const linePoints=points.map(p=>new THREE.Vector3(p.x,(p.y??terrainHeight(p.x,p.z))+(options.yOffset??.3)+.035,p.z));
     const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(linePoints),new THREE.LineBasicMaterial({color:'#d8c99c',transparent:true,opacity:.68}));
