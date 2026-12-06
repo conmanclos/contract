@@ -7,6 +7,7 @@ export class GameUI{
     <div class="brand"><span class="brand-mark">C</span><div><b>CONTRACT</b><small>THE MERIDIAN STATE · SINGLE PLAYER</small></div></div>
     <div class="hud-right"><div class="clock">09:30</div><div class="cash" id="cash">$1,500</div><div class="wanted" id="wanted">NOTORIETY <span>—</span></div></div>
     <div class="objective" id="objective"><small>CURRENT OBJECTIVE</small><b>Free roam</b><span>Open your phone to browse available contracts</span></div>
+    <div class="direction-indicator" id="direction-indicator" aria-label="Facing direction"><span></span></div>
     <div class="interaction" id="interaction">E <span>INTERACT</span></div>
     <div class="controls"><kbd>W A S D</kbd> MOVE <i>·</i> <kbd>SHIFT</kbd> RUN <i>·</i> <kbd>E</kbd> INTERACT <i>·</i> <kbd>P</kbd> PHONE <i>·</i> <kbd>M</kbd> MAP <i>·</i> <kbd>RMB</kbd> CAMERA</div>
     <div class="toast" id="toast"></div>
@@ -17,6 +18,7 @@ export class GameUI{
  toast(text){this.toastEl.textContent=text;this.toastEl.classList.add('show');clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>this.toastEl.classList.remove('show'),2600);}
  update(player,vehicles,missions,dt){
   this.cashEl.textContent=money(missions.money);
+  const direction=this.root.querySelector('#direction-indicator span');if(direction)direction.style.transform='rotate('+player.heading+'rad)';
   const obj=missions.getObjective();this.objEl.querySelector('b').textContent=obj.title;this.objEl.querySelector('span').textContent=obj.text;
   const dist=missions.distanceToObjective(player.position);this.objEl.dataset.distance=dist===null?'':Math.round(dist)+'m';
   this.root.querySelector('#wanted span').textContent=missions.notoriety? '★'.repeat(Math.min(5,missions.notoriety)):'—';
@@ -62,11 +64,45 @@ export class GameUI{
   c.strokeStyle='#c5c3a9';c.lineWidth=large?3:1;
   for(const route of routes){c.beginPath();route.forEach((idx,i)=>{const p=point(cities[idx][1],cities[idx][2]);if(i)c.lineTo(p[0],p[1]);else c.moveTo(p[0],p[1]);});c.stroke();}
   cities.forEach(([name,x,z,color])=>{const p=point(x,z);c.fillStyle=color;c.beginPath();c.arc(p[0],p[1],large?7:3,0,Math.PI*2);c.fill();if(large){c.fillStyle='#edf1ed';c.font='11px sans-serif';c.fillText(name,p[0]+10,p[1]-8);}});
+
   const player=point(this.player.position.x,this.player.position.z);
-  c.fillStyle='#8ce2d2';c.beginPath();c.arc(player[0],player[1],large?8:4,0,Math.PI*2);c.fill();
+  const arrowLength=large?18:9,arrowWidth=large?9:4.5;
+  const dx=Math.sin(this.player.heading),dy=Math.cos(this.player.heading);
+  const px=-dy,py=dx;
+  c.fillStyle='#8ce2d2';c.strokeStyle='#092027';c.lineWidth=large?2:1;
+  c.beginPath();
+  c.moveTo(player[0]+dx*arrowLength,player[1]+dy*arrowLength);
+  c.lineTo(player[0]-dx*arrowLength*.65+px*arrowWidth,player[1]-dy*arrowLength*.65+py*arrowWidth);
+  c.lineTo(player[0]-dx*arrowLength*.65-px*arrowWidth,player[1]-dy*arrowLength*.65-py*arrowWidth);
+  c.closePath();c.fill();c.stroke();
   if(this.missions.active){const m=point(this.missions.active.x,this.missions.active.z);c.fillStyle='#e5b966';c.beginPath();c.arc(m[0],m[1],large?7:3,0,Math.PI*2);c.fill();}
   const safe=point(23000,20000);c.strokeStyle='#8ce2d2';c.lineWidth=large?2:1;c.beginPath();c.arc(safe[0],safe[1],large?12:5,0,Math.PI*2);c.stroke();
  }
+
+ toggleCheats(){if(this.overlay){this.closeOverlays();return;}this.cheats();}
+ cheats(){
+  const el=this.showOverlay(`<section class="app-window"><header><div><small>DEVELOPER TOOLS / SAN AMARO TESTING</small><h2>CHEAT MENU</h2></div><button class="close">×</button></header>
+   <p class="muted">Prototype-only tools. Spawned vehicles remain for this session and can be entered with E.</p>
+   <h3 class="cheat-heading">SPAWN VEHICLES</h3><div class="cheat-grid">
+    <button data-spawn="sedan">SEDAN</button><button data-spawn="sport">SPORTS CAR</button><button data-spawn="suv">SUV</button><button data-spawn="van">VAN</button><button data-spawn="truck">PICKUP TRUCK</button>
+   </div><h3 class="cheat-heading">PLAYER</h3><div class="button-row">
+    <button id="cash-cheat">ADD $10,000</button><button id="clear-heat">CLEAR NOTORIETY</button><button id="teleport-san-amaro">TELEPORT TO SAN AMARO</button>
+   </div></section>`);
+  el.querySelector('.close').onclick=()=>this.closeOverlays();
+  el.querySelectorAll('[data-spawn]').forEach(button=>button.onclick=()=>{
+   this.vehicles.spawn(button.dataset.spawn,this.player.position,this.player.heading);
+   this.closeOverlays();this.toast(button.textContent+' spawned nearby. Press E to enter.');
+  });
+  el.querySelector('#cash-cheat').onclick=()=>{this.missions.money+=10000;this.cashEl.textContent=money(this.missions.money);this.toast('$10,000 added');};
+  el.querySelector('#clear-heat').onclick=()=>{this.missions.notoriety=0;this.toast('Notoriety cleared');};
+  el.querySelector('#teleport-san-amaro').onclick=()=>{
+   this.player.position.set(23000,0,20000);
+   this.player.position.y=this.scene.userData.worldHeightAt(23000,20000);
+   this.player.root.position.copy(this.player.position);
+   this.closeOverlays();this.toast('Teleported to San Amaro');
+  };
+ }
+
  toggleJournal(){if(this.overlay){this.closeOverlays();return;}this.contracts();}
  profile(){
   const p=this.profile;const el=this.showOverlay(`<section class="app-window"><header><div><small>IDENTITY / LOCAL PROFILE</small><h2>CONTRACTOR PROFILE</h2></div><button class="close">×</button></header><div class="form-grid"><label>CALLSIGN<input id="callsign" maxlength="22" value="${p.name||'NEW CONTRACTOR'}"></label><label>OUTFIT COLOR<input id="outfit" type="color" value="${p.outfit||'#222b34'}"></label><label>SKIN TONE<input id="skin" type="color" value="${p.skin||'#b78362'}"></label></div><button class="primary" id="save-profile">SAVE APPEARANCE</button><p class="muted">This prototype uses a temporary geometric character. A commissioned, rigged character model will replace it in the art-production phase.</p></section>`);
