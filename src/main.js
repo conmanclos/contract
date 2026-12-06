@@ -86,7 +86,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.04);
   updateClock(dt);
   if (!ui.hasOverlay()) {
-    if (vehicles.isDriving()) vehicles.update(dt, keys, player, camera);
+    if (vehicles.isDriving()) vehicles.update(dt, keys, player, camera, world);
     else player.update(dt, keys, vehicles, camera, world);
     missions.update(dt, player.position);
   }

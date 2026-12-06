@@ -54,16 +54,16 @@ export function createWorld(scene) {
     const cx = (gx + 0.5) * block, cz = (gz + 0.5) * block;
     const dist = Math.hypot(gx, gz);
     const district = districts.reduce((a,b)=>Math.hypot(gx-b.x,gz-b.z)<Math.hypot(gx-a.x,gz-a.z)?b:a);
-    const count = dist < 2.5 ? 3 : 2;
+    const count = dist < 2.5 ? 2 : 1;
     for (let k=0;k<count;k++) {
       const ox = (seeded(id*7+1)-0.5)*17, oz=(seeded(id*7+2)-0.5)*17;
       const w=9+seeded(id*7+3)*8, d=9+seeded(id*7+4)*8;
       const h=5+seeded(id*7+5)*Math.min(district.height, dist<2.7?58:district.height);
       const x=cx+ox,z=cz+oz;
       const base=box(w,h,d,mat(district.color),x,h/2,z); scene.add(base);
-      const floors=Math.max(2,Math.floor(h/3.5));
-      for(let f=1;f<floors;f++){
-        const strip=box(w+0.08,0.12,d+0.08,materials.glass,x,f*3.3,z,false); scene.add(strip);
+      if (h > 10) {
+        const strip=box(w+0.08,0.2,d+0.08,materials.glass,x,Math.min(h-0.7,h*0.68),z,false);
+        scene.add(strip);
       }
       if (h>23) {
         const roof=box(w*0.35,1.3,d*0.35,materials.dark,x,h+0.65,z); scene.add(roof);

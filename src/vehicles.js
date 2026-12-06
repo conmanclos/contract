@@ -24,15 +24,20 @@ export class VehicleSystem{
   enter(car,player){this.active=car;car.occupied=true;player.hide(true);player.inVehicle=true;}
   exit(player){if(!this.active)return;const car=this.active;const side=new THREE.Vector3(Math.cos(car.heading),0,-Math.sin(car.heading)).multiplyScalar(2.1);player.position.copy(car.group.position).add(side);player.position.y=0;player.heading=car.heading;player.root.position.copy(player.position);player.hide(false);player.inVehicle=false;car.occupied=false;this.active=null;}
   isDriving(){return !!this.active;}
-  update(dt,keys,player,camera){
+  update(dt,keys,player,camera,world){
     const car=this.active;if(!car)return;
     const gas=keys.has('KeyW')||keys.has('ArrowUp')?1:0,brake=keys.has('KeyS')||keys.has('ArrowDown')?1:0;
     const steer=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
     car.speed=THREE.MathUtils.damp(car.speed,gas?23:brake?-8:0,gas||brake?2.4:1.3,dt);
     car.heading+=steer*dt*(.8+Math.min(Math.abs(car.speed)/14,1.3))*Math.sign(car.speed||1);
     car.group.rotation.y=car.heading;
+    const oldPosition=car.group.position.clone();
     car.group.position.x+=Math.sin(car.heading)*car.speed*dt;
     car.group.position.z+=Math.cos(car.heading)*car.speed*dt;
+    if(world?.buildings?.some(b=>Math.abs(car.group.position.x-b.x)<b.w/2+1.2 && Math.abs(car.group.position.z-b.z)<b.d/2+2.1)) {
+      car.group.position.copy(oldPosition);
+      car.speed=0;
+    }
     car.group.position.x=THREE.MathUtils.clamp(car.group.position.x,-238,238);car.group.position.z=THREE.MathUtils.clamp(car.group.position.z,-238,238);
     car.wheels.forEach(w=>w.rotation.x+=car.speed*dt*1.5);
     player.position.copy(car.group.position);
