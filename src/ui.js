@@ -18,7 +18,8 @@ export class GameUI{
  toast(text){this.toastEl.textContent=text;this.toastEl.classList.add('show');clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>this.toastEl.classList.remove('show'),2600);}
  update(player,vehicles,missions,dt){
   this.cashEl.textContent=money(missions.money);
-  const direction=this.root.querySelector('#direction-indicator span');if(direction)direction.style.transform='rotate('+player.heading+'rad)';
+  this.currentHeading=vehicles.isDriving()?vehicles.active.heading:player.heading;
+  const direction=this.root.querySelector('#direction-indicator span');if(direction)direction.style.transform='rotate('+this.currentHeading+'rad)';
   const obj=missions.getObjective();this.objEl.querySelector('b').textContent=obj.title;this.objEl.querySelector('span').textContent=obj.text;
   const dist=missions.distanceToObjective(player.position);this.objEl.dataset.distance=dist===null?'':Math.round(dist)+'m';
   this.root.querySelector('#wanted span').textContent=missions.notoriety? '★'.repeat(Math.min(5,missions.notoriety)):'—';
@@ -67,7 +68,7 @@ export class GameUI{
 
   const player=point(this.player.position.x,this.player.position.z);
   const arrowLength=large?18:9,arrowWidth=large?9:4.5;
-  const dx=Math.sin(this.player.heading),dy=Math.cos(this.player.heading);
+  const heading=this.currentHeading??this.player.heading;\n  const dx=Math.sin(heading),dy=Math.cos(heading);
   const px=-dy,py=dx;
   c.fillStyle='#8ce2d2';c.strokeStyle='#092027';c.lineWidth=large?2:1;
   c.beginPath();
