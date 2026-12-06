@@ -39,12 +39,12 @@ window.addEventListener('keydown',event=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(event.code))event.preventDefault();
   if(event.code==='Tab'&&!event.repeat&&!ui.hasOverlay())ui.showWeaponWheel(weapons);
   if(!event.repeat){
-    if(event.code==='KeyP')ui.togglePhone();
-    if(event.code==='KeyM')ui.toggleMap();
-    if(event.code==='KeyJ')ui.toggleJournal();
-    if(event.code==='F4')ui.toggleCheats();
+    if(event.code==='KeyP'&&!ui.weaponWheelVisible)ui.togglePhone();
+    if(event.code==='KeyM'&&!ui.weaponWheelVisible)ui.toggleMap();
+    if(event.code==='KeyJ'&&!ui.weaponWheelVisible)ui.toggleJournal();
+    if(event.code==='F4'&&!ui.weaponWheelVisible)ui.toggleCheats();
     if(event.code==='Escape'){if(ui.weaponWheelVisible)ui.hideWeaponWheel(weapons);ui.closeOverlays();}
-    if(event.code==='KeyE')interact();
+    if(event.code==='KeyE'&&!ui.weaponWheelVisible)interact();
     if(event.code==='KeyR'&&!ui.hasOverlay()&&!ui.weaponWheelVisible)weapons.beginReload();
     const weaponSlot=event.code==='Digit1'?0:event.code==='Digit2'?1:event.code==='Digit3'?2:-1;
     if(weaponSlot>=0){
