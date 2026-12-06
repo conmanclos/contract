@@ -50,7 +50,7 @@ export class VehicleSystem{
     const car=this.active;if(!car)return;
     const throttle=keys.has('KeyW')||keys.has('ArrowUp')?1:0;
     const brake=keys.has('KeyS')||keys.has('ArrowDown')?1:0;
-    const steerInput=(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)-(keys.has('KeyD')||keys.has('ArrowRight')?1:0);
+    const steerInput=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
     const maxForward=16,maxReverse=6;
     if(throttle){
       car.speed=Math.min(maxForward,car.speed+11.5*dt);
