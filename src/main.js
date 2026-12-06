@@ -104,7 +104,8 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  const quality = save.data.settings?.quality || 'high';
+  renderer.setPixelRatio(quality === 'low' ? 1 : quality === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.35) : Math.min(window.devicePixelRatio || 1, 1.75));
 });
 
 window.addEventListener('beforeunload', () => save.write({ ...save.data, money: missions.money, notoriety: missions.notoriety, completed: [...missions.completed], position: player.position.toArray() }));
