@@ -59,10 +59,10 @@ function updateClock(dt){
   const minutes=Math.floor((day%1)*60).toString().padStart(2,'0');
   ui.setClock(hours+':'+minutes);
   const night=day<6||day>19;
-  world.sun.intensity=night?.55:1;
+  world.sun.intensity=night ? 0.55 : 1;
   world.sun.target.position.copy(player.position);
   world.sun.position.set(player.position.x+Math.cos(day/24*Math.PI*2)*6500,player.position.y+(night?2200:8500),player.position.z+Math.sin(day/24*Math.PI*2)*6000);
-  scene.fog.density=night?.00062:.00042;
+  scene.fog.density=night ? 0.00062 : 0.00042;
 }
 function frame(){
   requestAnimationFrame(frame);
