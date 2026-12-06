@@ -45,7 +45,7 @@ function segmentDistance(x,z,ax,az,bx,bz){
 function isWaterLocal(x,z){
   const coast=5650+Math.sin(z*.00075)*230+Math.sin(z*.0019)*95;
   if(x>coast)return true;
-  const bay=Math.pow((x-2800)/1450,2)+Math.pow((z+50)/5650,2)<1;
+  const bay=Math.pow((x-2800)/1250,2)+Math.pow((z+50)/5650,2)<1;
   if(bay)return true;
   for(const water of WORLD_ATLAS.water){
     if(water.kind!=='canal'||!water.points)continue;
@@ -142,10 +142,10 @@ function addPrimaryRoads(scene){
 function addWater(scene){
   const ocean=new THREE.Mesh(new THREE.PlaneGeometry(11000,18000),M.water);
   ocean.rotation.x=-Math.PI/2;ocean.position.set(DATUM.x+11100,-4.7,DATUM.y);scene.add(ocean);
-  const bayShape=new THREE.Shape();bayShape.absellipse(0,0,1450,5650,0,Math.PI*2,false,0);
+  const bayShape=new THREE.Shape();bayShape.absellipse(0,0,1250,5650,0,Math.PI*2,false,0);
   const bay=new THREE.Mesh(new THREE.ShapeGeometry(bayShape,64),M.water);
   bay.rotation.x=-Math.PI/2;bay.position.set(DATUM.x+2800,-4.45,DATUM.y-50);scene.add(bay);
-  const marshShape=new THREE.Shape();marshShape.absellipse(0,0,2200,1900,0,Math.PI*2,false,0);
+  const marshShape=new THREE.Shape();marshShape.absellipse(0,0,1150,850,0,Math.PI*2,false,0);
   const marsh=new THREE.Mesh(new THREE.ShapeGeometry(marshShape,48),M.water);
   marsh.rotation.x=-Math.PI/2;marsh.position.set(DATUM.x-5050,-4.4,DATUM.y+5350);scene.add(marsh);
   const beachPoints=[];
@@ -399,12 +399,15 @@ export function createWorld(scene){
       [-1850,1320],[-2100,1450],[-1680,1110],[-3450,220],[-3650,80],
       [-150,-3250],[280,-3400],[500,-3000],[4700,-800],[4800,250],[4450,900],
       [-3700,3100],[-3900,3300],[-3100,3550],
-    ].map(([x,z])=>new THREE.Vector3(DATUM.x+x,DATUM.y+z,0)).map(p=>new THREE.Vector3(p.x,terrainHeight(p.x,p.y),p.y)),
+    ].map(([x,z])=>{
+      const wx=DATUM.x+x,wz=DATUM.y+z;
+      return new THREE.Vector3(wx,terrainHeight(wx,wz),wz);
+    }),
     vehicleSpawns:[
-      [-1450,10],[-950,10],[-450,10],[550,10],[1050,10],[1550,10],
+      [-1450,10],[-950,10],[-450,10],[550,10],[1050,10],[1200,10],
       [20,-1450],[20,-950],[20,550],[20,1050],
       [-1850,1050],[-2150,1550],[-3450,400],[-3550,-300],
-      [-80,-3400],[380,-3450],[4750,-1200],[4750,650],[3200,2700],[850,3250],
+      [-80,-3400],[380,-3450],[4750,-1200],[4750,650],[4500,2700],[850,3250],
     ].map(([x,z])=>new THREE.Vector3(DATUM.x+x,terrainHeight(DATUM.x+x,DATUM.y+z),DATUM.y+z)),
     update(position){
       const cx=Math.floor(position.x/CHUNK),cz=Math.floor(position.z/CHUNK),needed=new Set();
