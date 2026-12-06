@@ -35,9 +35,9 @@ export class Player{
     const moving=forward!==0||side!==0;
     const targetSpeed=(keys.has('ShiftLeft')?9:5.1)*forward;
     this.speed=THREE.MathUtils.damp(this.speed,targetSpeed,moving?8:10,dt);
-    this.heading+=side*(moving?1:0)*dt*2.1;
     const direction=new THREE.Vector3(Math.sin(this.heading),0,Math.cos(this.heading));
-    const strafe=new THREE.Vector3(direction.z,0,-direction.x);
+    // Positive side input is D/right; negative side input is A/left.
+    const strafe=new THREE.Vector3(-direction.z,0,direction.x);
     const old=this.position.clone();
     this.position.addScaledVector(direction,this.speed*dt);
     this.position.addScaledVector(strafe,side*dt*2.1);
