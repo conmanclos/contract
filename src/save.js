@@ -3,7 +3,7 @@ const DEFAULT={version:1,profile:{name:'NEW CONTRACTOR',skin:'#b78362',outfit:'#
 export class SaveGame{
  constructor(){this.data=this.read();}
  read(){try{const raw=localStorage.getItem(KEY);return raw?{...DEFAULT,...JSON.parse(raw)}:structuredClone(DEFAULT);}catch{return structuredClone(DEFAULT);}}
- load(){const position=this.data.position||DEFAULT.position;return {...this.data.profile,...this.data,position:Math.hypot(position[0],position[2])<100?DEFAULT.position:position};}
+ load(){const position=this.data.position||DEFAULT.position;const outsideSanAmaro=Math.hypot(position[0]-23000,position[2]-20000)>7000;return {...this.data.profile,...this.data,position:outsideSanAmaro?DEFAULT.position:position};}
  write(data){this.data={...this.data,...data,updatedAt:new Date().toISOString()};try{localStorage.setItem(KEY,JSON.stringify(this.data));return true;}catch{return false;}}
  reset(){localStorage.removeItem(KEY);this.data=structuredClone(DEFAULT);return this.data;}
  export(){return JSON.stringify(this.data,null,2);}
