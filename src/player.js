@@ -19,7 +19,7 @@ export class Player{
       const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.58,4,7),pants);leg.position.set(s*.19,.43,0);leg.castShadow=true;this.root.add(leg);this.legs.push(leg);
       const shoe=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.4),shoes);shoe.position.set(s*.19,.1,-.08);this.root.add(shoe);
     }
-    this.cameraDistance=8;this.pitch=.22;this.yaw=this.heading;
+    this.cameraDistance=8;this.pitch=.22;this.yaw=this.heading;this.cameraAutoFollowRate=3.2;
     this.cameraTarget=this.position.clone().add(new THREE.Vector3(0,1.55,0));
     this.camera.position.copy(this.cameraTarget).add(new THREE.Vector3(0,Math.sin(this.pitch)*this.cameraDistance,this.cameraDistance*Math.cos(this.pitch)));
     this.bindMouse();this.updateCamera(1);
@@ -74,6 +74,12 @@ export class Player{
     this.root.position.copy(this.position);this.root.rotation.y=this.heading;
     const walkCycle=moving?Math.sin(performance.now()*(this.speed>6?.014:.011))*Math.min(.48,this.speed*.075):0;
     this.legs[0].rotation.x=walkCycle;this.legs[1].rotation.x=-walkCycle;
+    // While moving, smoothly swing the camera behind the character's travel heading.
+    // Mouse look remains free while standing; movement naturally recenters the view.
+    if(moving){
+      const yawDelta=Math.atan2(Math.sin(this.heading-this.yaw),Math.cos(this.heading-this.yaw));
+      this.yaw+=yawDelta*(1-Math.exp(-this.cameraAutoFollowRate*dt));
+    }
     this.updateCamera(dt);
   }
   updateCamera(dt){
