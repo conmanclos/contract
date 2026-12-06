@@ -17,7 +17,7 @@ export class Player{
     this.head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),skin);this.head.position.y=2.02;this.head.castShadow=true;this.root.add(this.head);
     this.legs=[];
     for(const s of [-1,1]){
-      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.58,4,7),pants);leg.position.set(s*.19,.43,0);leg.castShadow=true;this.root.add(leg);
+      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.58,4,7),pants);leg.position.set(s*.19,.43,0);leg.castShadow=true;this.root.add(leg);this.legs.push(leg);
       const shoe=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.4),shoes);shoe.position.set(s*.19,.1,-.08);this.root.add(shoe);
     }
     this.cameraRig=new ThirdPersonCamera(scene,camera,lookSurface);
