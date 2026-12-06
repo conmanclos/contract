@@ -46,9 +46,13 @@ window.addEventListener('keydown',event=>{
     if(event.code==='Escape'){if(ui.weaponWheelVisible)ui.hideWeaponWheel(weapons);ui.closeOverlays();}
     if(event.code==='KeyE')interact();
     if(event.code==='KeyR'&&!ui.hasOverlay()&&!ui.weaponWheelVisible)weapons.beginReload();
-    if(event.code==='Digit1')weapons.select(0);
-    if(event.code==='Digit2')weapons.select(1);
-    if(event.code==='Digit3')weapons.select(2);
+    const weaponSlot=event.code==='Digit1'?0:event.code==='Digit2'?1:event.code==='Digit3'?2:-1;
+    if(weaponSlot>=0){
+      if(ui.weaponWheelVisible){
+        ui.weaponWheelSelection=weaponSlot;
+        ui.weaponWheel?.querySelectorAll('[data-slot]').forEach(button=>button.classList.toggle('selected',Number(button.dataset.slot)===weaponSlot));
+      }else if(!ui.hasOverlay())weapons.select(weaponSlot);
+    }
   }
   keys.add(event.code);
 });
