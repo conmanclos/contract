@@ -43,7 +43,7 @@ export class Player{
       this.position.addScaledVector(moveDirection,this.speed*dt);
       const desiredHeading=Math.atan2(moveDirection.x,moveDirection.z);
       const angleDelta=Math.atan2(Math.sin(desiredHeading-this.heading),Math.cos(desiredHeading-this.heading));
-      this.heading+=angleDelta*(1-Math.exp(-10*dt));
+      this.heading+=angleDelta*(1-Math.exp(-6.5*dt));
     }
     this.position.x=THREE.MathUtils.clamp(this.position.x,-35500,35500);
     this.position.z=THREE.MathUtils.clamp(this.position.z,-27500,27500);
