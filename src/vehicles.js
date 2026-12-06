@@ -83,8 +83,10 @@ export class VehicleSystem{
     // touching the player's movement or character-turning code.
     player.cameraRig.update(dt,car.group.position,car.heading,Math.abs(car.speed)>.15);
 
-    // Keep the driving camera level. Applying roll directly to the camera's
-    // Euler rotation after lookAt can produce disorienting orientation changes.
+    // Hard-enforce a world-up camera while driving. Rebuild its look direction
+    // after the orbit update so no inherited roll or inverted up-vector remains.
+    camera.up.set(0,1,0);
+    camera.lookAt(car.group.position.x,car.group.position.y+1.58,car.group.position.z);
     camera.rotation.z=0;
 
     // Very restrained speed softness only; no screen-space streak overlay.
