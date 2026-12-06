@@ -44,22 +44,40 @@ export class VehicleSystem{
   isDriving(){return !!this.active;}
   update(dt,keys,player,camera,world){
     const car=this.active;if(!car)return;
-    const gas=keys.has('KeyW')||keys.has('ArrowUp')?1:0,brake=keys.has('KeyS')||keys.has('ArrowDown')?1:0;
-    const steer=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
-    car.speed=THREE.MathUtils.damp(car.speed,gas?23:brake?-8:0,gas||brake?2.4:1.3,dt);
-    car.heading+=steer*dt*(.8+Math.min(Math.abs(car.speed)/14,1.3))*Math.sign(car.speed||1);
+    const throttle=keys.has('KeyW')||keys.has('ArrowUp')?1:0;
+    const brake=keys.has('KeyS')||keys.has('ArrowDown')?1:0;
+    const steerInput=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
+    const maxForward=16,maxReverse=6;
+    if(throttle){
+      car.speed=Math.min(maxForward,car.speed+11.5*dt);
+    }else if(brake){
+      if(car.speed>0)car.speed=Math.max(0,car.speed-21*dt);
+      else car.speed=Math.max(-maxReverse,car.speed-7.5*dt);
+    }else{
+      car.speed=THREE.MathUtils.damp(car.speed,0,2.6,dt);
+    }
+
+    // Smooth steering, with less bite at speed and natural reverse behavior.
+    car.steer=THREE.MathUtils.damp(car.steer||0,steerInput,8.5,dt);
+    const speedRatio=Math.min(Math.abs(car.speed)/maxForward,1);
+    const steeringRate=.42+1.35*(1-speedRatio*.48);
+    car.heading+=car.steer*steeringRate*dt*Math.sign(car.speed||1);
     car.group.rotation.y=car.heading;
+
     const old=car.group.position.clone();
-    car.group.position.x+=Math.sin(car.heading)*car.speed*dt;car.group.position.z+=Math.cos(car.heading)*car.speed*dt;
+    car.group.position.x+=Math.sin(car.heading)*car.speed*dt;
+    car.group.position.z+=Math.cos(car.heading)*car.speed*dt;
     car.group.position.x=THREE.MathUtils.clamp(car.group.position.x,-35500,35500);
     car.group.position.z=THREE.MathUtils.clamp(car.group.position.z,-27500,27500);
-    if(world?.buildings?.some(b=>Math.abs(car.group.position.x-b.x)<b.w/2+1.2&&Math.abs(car.group.position.z-b.z)<b.d/2+2.1)){car.group.position.copy(old);car.speed=0;}
+    if(world?.buildings?.some(b=>Math.abs(car.group.position.x-b.x)<b.w/2+1.2&&Math.abs(car.group.position.z-b.z)<b.d/2+2.1)){
+      car.group.position.copy(old);car.speed=0;
+    }
     car.group.position.y=world.heightAt(car.group.position.x,car.group.position.z);
     car.wheels.forEach(w=>w.rotation.x+=car.speed*dt*1.5);
     player.position.copy(car.group.position);
-    const target=car.group.position.clone().add(new THREE.Vector3(0,1.2,0));
-    const desired=target.clone().add(new THREE.Vector3(-Math.sin(car.heading)*10,5,-Math.cos(car.heading)*10));
-    camera.position.lerp(desired,1-Math.exp(-3.5*dt));camera.lookAt(target);
+    // Reuse the same mouse-look and follow behavior as walking, without
+    // touching the player's movement or character-turning code.
+    player.cameraRig.update(dt,car.group.position,car.heading,Math.abs(car.speed)>.15);
   }
   speed(){return this.active?Math.abs(this.active.speed):0;}
 }
