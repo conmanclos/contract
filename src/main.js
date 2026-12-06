@@ -28,6 +28,7 @@ const vehicles=new VehicleSystem(scene,world);
 const npcs=new AmbientNPCs(scene,world);
 const missions=new MissionSystem(scene,world,save);
 const ui=new GameUI({profile,save,missions,player,vehicles,scene,camera,renderer});
+scene.userData.worldHeightAt=world.heightAt;
 let elapsed=0;
 const keys=new Set();
 window.addEventListener('keydown',event=>{
@@ -36,6 +37,7 @@ window.addEventListener('keydown',event=>{
     if(event.code==='KeyP')ui.togglePhone();
     if(event.code==='KeyM')ui.toggleMap();
     if(event.code==='KeyJ')ui.toggleJournal();
+    if(event.code==='F4')ui.toggleCheats();
     if(event.code==='Escape')ui.closeOverlays();
     if(event.code==='KeyE')interact();
   }
