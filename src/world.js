@@ -57,14 +57,17 @@ function isWaterLocal(x,z){
   }
   return false;
 }
-function terrainHeight(x,z){
+function terrainLandHeight(x,z){
   const p=localPoint(x,z);
-  if(isWaterLocal(p.x,p.z))return -4.5;
   const wetland=Math.exp(-(((p.x+5050)/2100)**2+((p.z-5250)/1900)**2));
   const coastalFade=smooth(0,1000,5650-p.x);
   const gentle=Math.sin(p.x*.00048+p.z*.00017)*2.2+Math.cos(p.z*.00036-p.x*.00021)*1.6;
-  const neighbourhood= Math.sin(p.x*.0013)*.65+Math.cos(p.z*.0011)*.55;
+  const neighbourhood=Math.sin(p.x*.0013)*.65+Math.cos(p.z*.0011)*.55;
   return 5.2+gentle*coastalFade+neighbourhood-wetland*3.8;
+}
+function terrainHeight(x,z){
+  const p=localPoint(x,z);
+  return isWaterLocal(p.x,p.z)?-4.5:terrainLandHeight(x,z);
 }
 function roadMesh(points,width,mat,yOffset=.25){
   const vertices=[],indices=[];
@@ -95,19 +98,19 @@ function addCanalBridges(scene,points,width){
       const hit=segmentIntersection(a,b,c,d);if(!hit)continue;
       if(placed.some(p=>Math.hypot(p.x-hit.x,p.z-hit.z)<45))continue;
       placed.push(hit);
-      const length=38,dir=Math.hypot(hit.dx,hit.dz)||1,ux=hit.dx/dir,uz=hit.dz/dir;
+      const length=62,dir=Math.hypot(hit.dx,hit.dz)||1,ux=hit.dx/dir,uz=hit.dz/dir;
       const deck=[];
       for(const t of [-1,-.6,0,.6,1]){
         const x=hit.x+ux*t*length,z=hit.z+uz*t*length;
         const rise=5.8*(1-Math.abs(t));
-        deck.push({x,z,y:terrainHeight(x,z)+rise});
+        deck.push({x,z,y:terrainLandHeight(x,z)+.8+rise*.08});
       }
       scene.add(roadMesh(deck,width+5,M.sidewalk,.12));
       scene.add(roadMesh(deck,width,M.asphalt,.3));
-      const rails=new THREE.Group();rails.position.set(hit.x,terrainHeight(hit.x,hit.z)+5.9,hit.z);
+      const rails=new THREE.Group();rails.position.set(hit.x,terrainLandHeight(hit.x,hit.z)+.95,hit.z);
       rails.rotation.y=Math.atan2(ux,uz);
       for(const side of [-1,1]){
-        const rail=new THREE.Mesh(new THREE.BoxGeometry(.38,1.05,length*1.72),M.concrete);
+        const rail=new THREE.Mesh(new THREE.BoxGeometry(.38,1.05,length*2),M.concrete);
         rail.position.set(side*(width/2+1.4),.55,0);rails.add(rail);
       }
       scene.add(rails);
@@ -117,7 +120,7 @@ function addCanalBridges(scene,points,width){
 function addRoad(scene,points,width,options={}){
   const sidewalk=roadMesh(points,width+5,M.sidewalk,.12);sidewalk.receiveShadow=true;scene.add(sidewalk);
   const road=roadMesh(points,width,options.material||M.asphalt,options.yOffset??.3);road.receiveShadow=true;scene.add(road);
-  addCanalBridges(scene,points,width);
+  if(!options.skipCanalBridges)addCanalBridges(scene,points,width);
   if(options.marking){
     const linePoints=points.map(p=>new THREE.Vector3(p.x,(p.y??terrainHeight(p.x,p.z))+(options.yOffset??.3)+.035,p.z));
     const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(linePoints),new THREE.LineBasicMaterial({color:'#d8c99c',transparent:true,opacity:.68}));
@@ -173,7 +176,7 @@ function addPrimaryRoads(scene){
     const pts=curve.getPoints(Math.max(24,road.points.length*18)).map(p=>({
       x:p.x,z:p.z,y:road.bridge?causewayHeight(p.x,p.z):terrainHeight(p.x,p.z)+(road.elevated?7.5:0),
     }));
-    addRoad(scene,pts,road.width,{yOffset:(road.bridge||road.elevated)?0.2:0.38,marking:['arterial','boulevard','expressway'].includes(road.class)});
+    addRoad(scene,pts,road.width,{yOffset:(road.bridge||road.elevated)?0.2:0.38,marking:['arterial','boulevard','expressway'].includes(road.class),skipCanalBridges:road.elevated});
     if(road.bridge||road.elevated){
       const supportMat=M.concrete;
       for(let i=5;i<pts.length-2;i+=8){
