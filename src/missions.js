@@ -1,0 +1,32 @@
+import * as THREE from 'three';
+
+const contracts=[
+ {id:'SA-001',title:'A Quiet Introduction',client:'THE BROKER',district:'Little Palms',target:'MARCUS VALE',brief:'A first contract has arrived. Find the marked contact in Little Palms and close the job to establish your reputation.',pay:2500,difficulty:'INTRODUCTORY',x:28,z:-25},
+ {id:'SA-002',title:'Loose Ends',client:'PRIVATE CLIENT',district:'Central San Amaro',target:'ELI ROURKE',brief:'A well-connected client needs a sensitive problem resolved. The city is watching; keep your approach measured.',pay:8500,difficulty:'STANDARD',x:-55,z:-70},
+ {id:'SA-003',title:'The Long Way Home',client:'THE FIXER',district:'Solara Beach',target:'NADIA CROSS',brief:'A high-value opportunity near the waterfront. Learn the area before committing.',pay:14500,difficulty:'ADVANCED',x:105,z:65},
+];
+const makeMarker=(scene,color)=>{const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.1,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9}));ring.rotation.x=Math.PI/2;ring.position.y=.15;g.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,3,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.28}));beam.position.y=1.5;g.add(beam);scene.add(g);return g;};
+export class MissionSystem{
+ constructor(scene,world,save){
+  this.scene=scene;this.save=save;this.money=Number(save.data.money??1500);this.notoriety=Number(save.data.notoriety??0);
+  this.completed=new Set(save.data.completed||[]);this.active=null;this.phase='idle';this.markers=[];this.elapsed=0;this.generateAvailable();
+ }
+ generateAvailable(){this.available=contracts.filter(c=>!this.completed.has(c.id));}
+ accept(id){const mission=this.available.find(m=>m.id===id);if(!mission)return false;this.active={...mission};this.phase='target';this.targetMarker=makeMarker(this.scene,'#f0c36d');this.targetMarker.position.set(mission.x,0,mission.z);this.safeMarker=makeMarker(this.scene,'#71c9b8');this.safeMarker.position.set(-7,0,9);return true;}
+ interact(position){
+  if(this.phase==='target'&&this.active){
+   if(position.distanceTo(new THREE.Vector3(this.active.x,0,this.active.z))<5){
+    this.phase='escape';this.notoriety+=1;this.targetMarker.visible=false;return 'Contract objective resolved. Return to the safehouse.';
+   }
+  }else if(this.phase==='escape'&&position.distanceTo(new THREE.Vector3(-7,0,9))<7){
+   this.money+=this.active.pay;this.completed.add(this.active.id);this.phase='idle';this.active=null;
+   this.targetMarker?.parent?.remove(this.targetMarker);this.safeMarker?.parent?.remove(this.safeMarker);this.generateAvailable();this.persist();
+   return 'Contract complete. Payment deposited.';
+  }
+  return null;
+ }
+ update(dt,position){this.elapsed+=dt;if(this.targetMarker?.visible)this.targetMarker.rotation.y+=dt*.8;if(this.safeMarker?.visible)this.safeMarker.rotation.y-=dt*.7;}
+ persist(){this.save.write({...this.save.data,money:this.money,notoriety:this.notoriety,completed:[...this.completed]});}
+ getObjective(){if(this.phase==='target')return {title:this.active.title,text:'Find '+this.active.target+' · '+this.active.district,pay:this.active.pay};if(this.phase==='escape')return {title:'Leave the area',text:'Return to your safehouse',pay:this.active.pay};return {title:'Free roam',text:'Open your phone to browse available contracts',pay:0};}
+ distanceToObjective(position){if(this.phase==='target')return position.distanceTo(new THREE.Vector3(this.active.x,0,this.active.z));if(this.phase==='escape')return position.distanceTo(new THREE.Vector3(-7,0,9));return null;}
+}
