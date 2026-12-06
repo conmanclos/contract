@@ -42,7 +42,7 @@ window.addEventListener('keydown',event=>{
     if(event.code==='KeyM')ui.toggleMap();
     if(event.code==='KeyJ')ui.toggleJournal();
     if(event.code==='F4')ui.toggleCheats();
-    if(event.code==='Escape')ui.closeOverlays();
+    if(event.code==='Escape'){if(ui.weaponWheelVisible)ui.hideWeaponWheel(weapons);ui.closeOverlays();}
     if(event.code==='KeyE')interact();
     if(event.code==='KeyR'&&!ui.hasOverlay()&&!ui.weaponWheelVisible)weapons.beginReload();
     if(event.code==='Digit1')weapons.select(0);
@@ -58,7 +58,7 @@ window.addEventListener('keyup',event=>{
 window.addEventListener('mousedown',event=>{
   if(event.button===0&&!ui.hasOverlay()&&!ui.weaponWheelVisible&&!vehicles.isDriving())weapons.fire();
 });
-window.addEventListener('blur',()=>keys.clear());
+window.addEventListener('blur',()=>{keys.clear();ui.hideWeaponWheel(weapons);});
 
 function interact(){
   if(ui.hasOverlay())return;
@@ -84,7 +84,7 @@ function frame(){
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.04);
   updateClock(dt);
-  if(!ui.hasOverlay()){
+  if(!ui.hasOverlay()&&!ui.weaponWheelVisible){
     if(vehicles.isDriving())vehicles.update(dt,keys,player,camera,world);
     else player.update(dt,keys,vehicles,camera,world);
     world.update(player.position);
