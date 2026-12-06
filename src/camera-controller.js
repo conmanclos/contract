@@ -91,7 +91,11 @@ export class ThirdPersonCamera {
         Math.sin(-characterHeading - this.targetYaw),
         Math.cos(-characterHeading - this.targetYaw)
       );
-      this.targetYaw += yawDelta * (1 - Math.exp(-this.recenterSpeed * dt));
+      const recenterBlend = 1 - Math.exp(-this.recenterSpeed * dt);
+      this.targetYaw += yawDelta * recenterBlend;
+      // Gently restore the default vertical viewing angle while moving.
+      // Manual vertical look remains fixed while idle and during the delay.
+      this.targetPitch += (this.defaultPitch - this.targetPitch) * recenterBlend;
     }
 
     const yawDelta = Math.atan2(
