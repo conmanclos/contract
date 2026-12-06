@@ -34,7 +34,7 @@ export class VehicleSystem{
     const point=position.clone().addScaledVector(forward,10);
     point.y=this.world.heightAt(point.x,point.z);
     const car=makeCar(this.scene,point.x,point.z,this.cars.length,type);
-    car.heading=heading;car.group.rotation.y=heading;
+    car.group.position.y=point.y;car.heading=heading;car.group.rotation.y=heading;
     this.cars.push(car);
     return car;
   }
