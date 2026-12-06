@@ -20,6 +20,7 @@ export class WeaponSystem{
     this.selected=index;this.reloading=0;this.buildWeapon();this.onChange?.();return true;
   }
   buildWeapon(){
+    this.weaponRoot.traverse(object=>{if(object.geometry)object.geometry.dispose();if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose();}});
     this.weaponRoot.clear();this.weaponRoot.position.set(.43,1.22,.38);this.weaponRoot.rotation.set(0,0,0);
     const dark=mat('#20272b',.42,.42),steel=mat('#68757a',.32,.72),grip=mat('#303b3e',.86,.04),accent=mat('#9ddcff',.3,.25);
     const box=(w,h,d,material,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;this.weaponRoot.add(m);};
@@ -82,8 +83,9 @@ export class WeaponSystem{
     if(this.reloading>0||this.active.ammo===this.active.mag||this.active.reserve<=0)return;
     this.reloading=this.active.reload;this.onChange?.();
   }
-  update(dt){
+  update(dt,triggerHeld=false){
     this.cooldown=Math.max(0,this.cooldown-dt);
+    if(triggerHeld&&this.active.id==='smg')this.fire();
     if(this.reloading>0){this.reloading=Math.max(0,this.reloading-dt);if(this.reloading===0){const count=Math.min(this.active.mag-this.active.ammo,this.active.reserve);this.active.ammo+=count;this.active.reserve-=count;this.onChange?.();}}
     this.flashTime=Math.max(0,this.flashTime-dt);if(this.muzzle)this.muzzle.visible=this.flashTime>0;
     this.shotKick=Math.max(0,this.shotKick-dt*8);this.weaponRoot.visible=!this.player.inVehicle;
