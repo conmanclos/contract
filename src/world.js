@@ -1,104 +1,191 @@
 import * as THREE from 'three';
+import { WORLD_ATLAS } from './world-map.js';
 
-const mat = (color, roughness = 0.86, metalness = 0.02) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+const SCALE = 1000;
+const CHUNK = 600;
+const ACTIVE_RADIUS = 1;
+const mat = (color, roughness = .88, metalness = .02) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 const materials = {
-  asphalt: mat('#30383d'), sidewalk: mat('#a6a39a'), grass: mat('#596a53'),
-  concrete: mat('#b6b4ac'), glass: new THREE.MeshStandardMaterial({ color:'#52717d', roughness:0.22, metalness:0.35 }),
-  white: mat('#e4e0d6'), dark: mat('#252d33'), palm: mat('#655343'), leaf: mat('#4d6954'),
-  sand: mat('#c8b58f'), water: new THREE.MeshStandardMaterial({ color:'#477f8a', roughness:0.24, metalness:0.2 }),
+  asphalt: mat('#30383d'), line: mat('#d8d0b9'), sidewalk: mat('#a7a49b'),
+  glass: new THREE.MeshStandardMaterial({ color:'#52717d', roughness:.24, metalness:.3 }),
+  water: new THREE.MeshStandardMaterial({ color:'#477f8a', roughness:.22, metalness:.16 }),
+  trunk: mat('#594a3b'), leaf: mat('#536d50'), sand: mat('#c8b58f'),
 };
-const box = (w,h,d,material,x,y,z,cast=true) => {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
-  mesh.position.set(x,y,z); mesh.castShadow = cast; mesh.receiveShadow = true; return mesh;
+const palette = {
+  'vesper-bay': ['#b9b4a7','#8b9698','#d0c7b8','#53616a'],
+  'red-mesa': ['#b98e6c','#a8795d','#c4a17b','#74675b'],
+  'lakehaven': ['#969b99','#b9b8ad','#78858a','#59676d'],
+  'ironwood': ['#888d89','#9b978d','#6e7777','#a6a397'],
+  'crown-harbor': ['#9c9d9a','#777f83','#b9b7ae','#59666d'],
+  'san-amaro': ['#c0b5a1','#a9aaa1','#8b9995','#d0c1a7'],
 };
-function seeded(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
-
+const rand = (x,z,s=0) => {
+  const v = Math.sin(x*127.1 + z*311.7 + s*74.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+const smooth = (a,b,t) => { const x=THREE.MathUtils.clamp((t-a)/(b-a),0,1); return x*x*(3-2*x); };
+const cityPoint = city => ({x:city.x*SCALE,z:city.z*SCALE});
+function nearestCity(x,z) {
+  let best=null, distance=Infinity;
+  for (const city of WORLD_ATLAS.cities) {
+    const p=cityPoint(city), d=Math.hypot(x-p.x,z-p.z);
+    if(d<distance){best=city;distance=d;}
+  }
+  return {city:best,distance};
+}
+function terrainHeight(x,z) {
+  const {city,distance}=nearestCity(x,z);
+  const broad=Math.sin(x*.00019+z*.00011)*23+Math.cos(z*.00023-x*.00008)*17;
+  const hills=(Math.sin(x*.0017+z*.0009)*Math.cos(z*.0013-x*.0011))*34;
+  const desert=city?.id==='red-mesa' ? Math.sin(x*.0007)*13 : 0;
+  const lowland=smooth(0,14000,distance);
+  return (broad+hills+desert)*lowland;
+}
+function roadMesh(points,width,y=0.8) {
+  const vertices=[], indices=[];
+  for(let i=0;i<points.length;i++){
+    const prev=points[Math.max(0,i-1)], next=points[Math.min(points.length-1,i+1)];
+    const dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;
+    const nx=-dz/len*width/2,nz=dx/len*width/2,p=points[i];
+    vertices.push(p.x+nx,y,p.z+nz,p.x-nx,y,p.z-nz);
+    if(i<points.length-1){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry,materials.asphalt);
+}
+function routePoints(ids) {
+  const cities=ids.map(id=>WORLD_ATLAS.cities.find(c=>c.id===id)).filter(Boolean);
+  return cities.map(c=>{const p=cityPoint(c);return new THREE.Vector3(p.x,terrainHeight(p.x,p.z)+1,p.z);});
+}
+function addTree(group,x,z,scale=1) {
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.7*scale,.95*scale,7*scale,6),materials.trunk);
+  trunk.position.set(x,3.5*scale,z);trunk.castShadow=true;group.add(trunk);
+  const crown=new THREE.Mesh(new THREE.ConeGeometry(5*scale,12*scale,7),materials.leaf);
+  crown.position.set(x,11*scale,z);crown.castShadow=true;group.add(crown);
+}
+function makeChunk(cx,cz) {
+  const group=new THREE.Group(), originX=cx*CHUNK,originZ=cz*CHUNK;
+  const geometry=new THREE.PlaneGeometry(CHUNK,CHUNK,12,12);
+  geometry.rotateX(-Math.PI/2);
+  const positions=geometry.attributes.position, colors=[];
+  for(let i=0;i<positions.count;i++){
+    const x=originX+positions.getX(i),z=originZ+positions.getZ(i);
+    positions.setY(i,terrainHeight(x,z));
+    const {city,distance}=nearestCity(x,z);
+    let color=new THREE.Color('#65765a');
+    if(city?.id==='red-mesa')color.set('#a78a68');
+    if(city?.id==='vesper-bay')color.set('#718071');
+    if(city?.id==='san-amaro')color.set('#6f8264');
+    if(city?.id==='lakehaven'||city?.id==='ironwood')color.set('#71806c');
+    if(distance<city.radiusKm*SCALE*.8)color.lerp(new THREE.Color('#77796d'),.34);
+    const variation=(rand(Math.floor(x/80),Math.floor(z/80))-0.5)*.09;
+    color.offsetHSL(0,0,variation);colors.push(color.r,color.g,color.b);
+  }
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
+  const ground=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
+  ground.receiveShadow=true;group.add(ground);
+  const buildings=[];
+  const minX=originX-CHUNK/2,maxX=originX+CHUNK/2,minZ=originZ-CHUNK/2,maxZ=originZ+CHUNK/2;
+  const centerX=(minX+maxX)/2,centerZ=(minZ+maxZ)/2;
+  const {city,distance}=nearestCity(centerX,centerZ);
+  const urban=city && distance<city.radiusKm*SCALE;
+  if(urban){
+    const spacing=92, startX=Math.floor(minX/spacing)*spacing,startZ=Math.floor(minZ/spacing)*spacing;
+    for(let x=startX;x<maxX;x+=spacing)for(let z=startZ;z<maxZ;z+=spacing){
+      const bx=x+spacing/2,bz=z+spacing/2;
+      const edge=Math.hypot(bx-city.x*SCALE,bz-city.z*SCALE)/(city.radiusKm*SCALE);
+      const density=1-smooth(.62,1.08,edge);
+      if(rand(x,z,1)>density*.9)continue;
+      const w=24+rand(x,z,2)*36,d=24+rand(x,z,3)*36;
+      const districtFactor=1-smooth(.15,.9,edge);
+      let h=10+rand(x,z,4)*(city.id==='crown-harbor'?170:city.id==='lakehaven'?105:city.id==='vesper-bay'?90:city.id==='san-amaro'?70:city.id==='red-mesa'?55:60);
+      h*=.4+districtFactor*.9;
+      if(rand(x,z,5)>.83)h*=1.8;
+      const baseY=terrainHeight(bx,bz);
+      const colors=palette[city.id],material=mat(colors[Math.floor(rand(x,z,6)*colors.length)]);
+      const building=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+      building.position.set(bx,baseY+h/2,bz);building.castShadow=true;building.receiveShadow=true;group.add(building);
+      if(h>28){
+        const windows=new THREE.Mesh(new THREE.BoxGeometry(w+.12,.8,d+.12),materials.glass);
+        windows.position.set(bx,baseY+h*.68,bz);group.add(windows);
+      }
+      buildings.push({x:bx,z:bz,w,d,h});
+      if(rand(x,z,7)>.72)addTree(group,bx+35,bz+35,.75+rand(x,z,8)*.5);
+    }
+    // A local street grid gives every streamed urban cell a connected street fabric.
+    for(let x=Math.floor(minX/spacing)*spacing;x<maxX;x+=spacing){
+      const road=new THREE.Mesh(new THREE.PlaneGeometry(13,CHUNK),materials.asphalt);
+      road.rotation.x=-Math.PI/2;road.position.set(x,terrainHeight(x,centerZ)+.55,centerZ);group.add(road);
+    }
+    for(let z=Math.floor(minZ/spacing)*spacing;z<maxZ;z+=spacing){
+      const road=new THREE.Mesh(new THREE.PlaneGeometry(CHUNK,13),materials.asphalt);
+      road.rotation.x=-Math.PI/2;road.position.set(centerX,terrainHeight(centerX,z)+.55,z);group.add(road);
+    }
+  } else {
+    // Rural cells: deterministic tree clusters, fields, ridgelines and occasional farm structures.
+    for(let i=0;i<24;i++){
+      const x=minX+rand(cx,i,11)*CHUNK,z=minZ+rand(cx,i,12)*CHUNK;
+      const {city:near,distance:d}=nearestCity(x,z);
+      if(near?.id==='red-mesa' || d<near.radiusKm*SCALE*1.35)continue;
+      addTree(group,x,z,.8+rand(cx,i,13)*1.8);
+    }
+    if(rand(cx,cz,14)>.72){
+      const x=centerX+(rand(cx,cz,15)-.5)*220,z=centerZ+(rand(cx,cz,16)-.5)*220;
+      const h=7+rand(cx,cz,17)*8;
+      const farm=new THREE.Mesh(new THREE.BoxGeometry(34,h,28),mat('#8b7963'));
+      farm.position.set(x,terrainHeight(x,z)+h/2,z);farm.castShadow=true;group.add(farm);
+    }
+  }
+  return {group,buildings};
+}
+function addWater(scene) {
+  const addPlane=(w,d,x,z,color=materials.water)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),color);m.rotation.x=-Math.PI/2;m.position.set(x,-2,z);scene.add(m);};
+  // Pacific edge, Great Lake, Crown tidal estuary and Palmetto Bay.
+  addPlane(15000,65000,-36500,0);
+  addPlane(15000,10500,16000,-19000);
+  addPlane(7000,15500,33000,-2500);
+  addPlane(8500,9000,24500,25500);
+  addPlane(4500,16000,27000,11500);
+}
 export function createWorld(scene) {
-  scene.add(new THREE.HemisphereLight('#dce9ef', '#525b4b', 1.45));
-  const sun = new THREE.DirectionalLight('#fff0d7', 2.2);
-  sun.position.set(65, 90, 30); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048,2048);
-  sun.shadow.camera.left = -115; sun.shadow.camera.right = 115; sun.shadow.camera.top = 115; sun.shadow.camera.bottom = -115;
-  sun.shadow.bias = -0.00025; scene.add(sun);
-
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(520,520), materials.grass);
-  ground.rotation.x = -Math.PI/2; ground.position.y = -0.08; ground.receiveShadow = true; scene.add(ground);
-
-  const roadWidth = 15, block = 37, span = 7;
-  const roadMat = materials.asphalt;
-  for (let i=-span; i<=span; i++) {
-    const p = i * block;
-    const roadX = new THREE.Mesh(new THREE.PlaneGeometry(roadWidth, 520), roadMat);
-    roadX.rotation.x=-Math.PI/2; roadX.position.set(p,0,0); roadX.receiveShadow=true; scene.add(roadX);
-    const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(520, roadWidth), roadMat);
-    roadZ.rotation.x=-Math.PI/2; roadZ.position.set(0,0,p); roadZ.receiveShadow=true; scene.add(roadZ);
-    for (let side of [-1,1]) {
-      const lineX = new THREE.Mesh(new THREE.PlaneGeometry(0.18,520), mat('#d6cba7'));
-      lineX.rotation.x=-Math.PI/2; lineX.position.set(p + side*5.2,0.012,0); scene.add(lineX);
-      const lineZ = new THREE.Mesh(new THREE.PlaneGeometry(520,0.18), mat('#d6cba7'));
-      lineZ.rotation.x=-Math.PI/2; lineZ.position.set(0,0.012,p + side*5.2); scene.add(lineZ);
-    }
+  scene.add(new THREE.HemisphereLight('#dce9ef','#525b4b',1.5));
+  const sun=new THREE.DirectionalLight('#fff0d7',2.15);
+  sun.position.set(6500,9000,3000);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.camera.left=-1400;sun.shadow.camera.right=1400;sun.shadow.camera.top=1400;sun.shadow.camera.bottom=-1400;
+  sun.shadow.bias=-.00025;scene.add(sun);
+  addWater(scene);
+  // Intercity highways are continuous splined corridors, independent of streamed city cells.
+  const routes=[];
+  for(const route of WORLD_ATLAS.routes){
+    const points=routePoints(route.connects);
+    if(points.length<2)continue;
+    const curve=new THREE.CatmullRomCurve3(points);
+    const sampled=curve.getPoints(240);
+    const mesh=roadMesh(sampled,route.class==='interstate'?34:route.class==='expressway'?27:21,2);
+    mesh.frustumCulled=true;scene.add(mesh);routes.push({id:route.id,name:route.name,mesh});
   }
-
-  const districts = [
-    {name:'CENTRAL SAN AMARO',x:-2,z:-2,color:'#7f898b',height:42},
-    {name:'SOLARA BEACH',x:3,z:2,color:'#d0b99a',height:15},
-    {name:'WEST HAVEN',x:-3,z:3,color:'#b7aa94',height:12},
-    {name:'LITTLE PALMS',x:1,z:-1,color:'#b7b5aa',height:20},
-    {name:'IRONPOINT',x:3,z:-3,color:'#858b88',height:18},
-    {name:'NORTHSHORE',x:-1,z:4,color:'#d1c7b6',height:17},
-  ];
-  const buildings = [];
-  let id = 0;
-  for (let gx=-span; gx<span; gx++) for (let gz=-span; gz<span; gz++) {
-    const cx = (gx + 0.5) * block, cz = (gz + 0.5) * block;
-    const dist = Math.hypot(gx, gz);
-    const district = districts.reduce((a,b)=>Math.hypot(gx-b.x,gz-b.z)<Math.hypot(gx-a.x,gz-a.z)?b:a);
-    const count = dist < 2.5 ? 2 : 1;
-    for (let k=0;k<count;k++) {
-      const ox = (seeded(id*7+1)-0.5)*17, oz=(seeded(id*7+2)-0.5)*17;
-      const w=9+seeded(id*7+3)*8, d=9+seeded(id*7+4)*8;
-      const h=5+seeded(id*7+5)*Math.min(district.height, dist<2.7?58:district.height);
-      const x=cx+ox,z=cz+oz;
-      const base=box(w,h,d,mat(district.color),x,h/2,z); scene.add(base);
-      if (h > 10) {
-        const strip=box(w+0.08,0.2,d+0.08,materials.glass,x,Math.min(h-0.7,h*0.68),z,false);
-        scene.add(strip);
+  const chunks=new Map(),buildings=[];
+  const spawn=new THREE.Vector3(23000,0,20000);
+  const world={
+    sun,buildings,spawn,routes,materials,bounds:36000,chunkSize:CHUNK,
+    update(position){
+      const cx=Math.floor(position.x/CHUNK),cz=Math.floor(position.z/CHUNK);
+      const needed=new Set();
+      for(let x=cx-ACTIVE_RADIUS;x<=cx+ACTIVE_RADIUS;x++)for(let z=cz-ACTIVE_RADIUS;z<=cz+ACTIVE_RADIUS;z++){
+        const key=x+','+z;needed.add(key);
+        if(!chunks.has(key)){
+          const chunk=makeChunk(x,z);scene.add(chunk.group);chunks.set(key,chunk);
+        }
       }
-      if (h>23) {
-        const roof=box(w*0.35,1.3,d*0.35,materials.dark,x,h+0.65,z); scene.add(roof);
+      for(const [key,chunk] of chunks){
+        if(!needed.has(key)){scene.remove(chunk.group);chunk.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});chunks.delete(key);}
       }
-      buildings.push({x,z,w,d,h});
-      id++;
-    }
-    // A few street-level trees and lamps per block.
-    if (seeded(gx*31+gz*17+9)>.18) {
-      const tx=cx+12,tz=cz+12;
-      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,4,7),materials.palm); trunk.position.set(tx,2,tz); trunk.castShadow=true; scene.add(trunk);
-      const crown=new THREE.Group();
-      for(let a=0;a<7;a++){
-        const frond=new THREE.Mesh(new THREE.ConeGeometry(.55,5,5),materials.leaf);
-        frond.rotation.z=Math.PI/2; frond.rotation.y=a*Math.PI*2/7; frond.position.set(Math.cos(a*Math.PI*2/7)*1.5,4.1,Math.sin(a*Math.PI*2/7)*1.5); crown.add(frond);
-      }
-      crown.position.set(tx,0,tz); scene.add(crown);
-    }
-  }
-
-  // Waterfront and promenade on the eastern edge.
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(150,520),materials.water);
-  water.rotation.x=-Math.PI/2; water.position.set(276,-0.04,0); scene.add(water);
-  const beach= new THREE.Mesh(new THREE.PlaneGeometry(24,520),materials.sand);
-  beach.rotation.x=-Math.PI/2; beach.position.set(188,-0.025,0); scene.add(beach);
-
-  // Street props, lamps, benches, crosswalks and parked cars make the blockout legible.
-  for(let i=-6;i<=6;i++){
-    for(let side of [-1,1]){
-      const x=i*block+side*9.3;
-      const pole=box(.16,5.4,.16,materials.dark,x,2.7,15,false); scene.add(pole);
-      const arm=box(1.4,.12,.12,materials.dark,x+side*.6,5.25,15,false); scene.add(arm);
-      const lamp=new THREE.PointLight('#ffd7a0',.5,13); lamp.position.set(x+side*.6,5.1,15); scene.add(lamp);
-    }
-  }
-  const spawn = new THREE.Vector3(-7,0,9);
-  return { sun, buildings, districts, spawn, roadWidth, block, bounds:245, materials };
+      buildings.length=0;
+      for(const chunk of chunks.values())buildings.push(...chunk.buildings);
+    },
+  };
+  world.update(spawn);
+  return world;
 }
