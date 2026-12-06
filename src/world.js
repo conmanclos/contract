@@ -26,9 +26,7 @@ const PALETTES={
 const rand=(x,z,s=0)=>{const v=Math.sin(x*127.1+z*311.7+s*74.7)*43758.5453;return v-Math.floor(v);};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=(a,b,t)=>{const x=clamp((t-a)/(b-a),0,1);return x*x*(3-2*x);};
-const worldPoint=(x,z)=>new THREE.Vector3(DATUM.x+x,DATUM.y===undefined?0:0,DATUM.y+z);
 const localPoint=(x,z)=>({x:x-DATUM.x,z:z-DATUM.y});
-const districtById=id=>WORLD_ATLAS.districts.find(d=>d.id===id);
 function districtAt(x,z){
   let best=null,score=Infinity;
   for(const d of WORLD_ATLAS.districts){
@@ -128,7 +126,7 @@ function addPrimaryRoads(scene){
     const pts=curve.getPoints(Math.max(24,road.points.length*18)).map(p=>({
       x:p.x,z:p.z,y:road.bridge?8.5:road.elevated?7.5:terrainHeight(p.x,p.z),
     }));
-    addRoad(scene,pts,road.width,{yOffset:road.bridge||road.elevated?.2:.38,marking:['arterial','boulevard','expressway'].includes(road.class)});
+    addRoad(scene,pts,road.width,{yOffset:(road.bridge||road.elevated)?0.2:0.38,marking:['arterial','boulevard','expressway'].includes(road.class)});
     if(road.bridge||road.elevated){
       const supportMat=M.concrete;
       for(let i=5;i<pts.length-2;i+=8){
@@ -263,7 +261,7 @@ function addBlock(group,buildings,d,u,v,cx,cz,seed){
 }
 function inChunk(x,z,cx,cz){
   const ox=cx*CHUNK,oz=cz*CHUNK;
-  return x>=ox-CHUNK*.15&&x<ox+CHUNK*1.15&&z>=oz-CHUNK*.15&&z<oz+CHUNK*1.15;
+  return x>=ox&&x<ox+CHUNK&&z>=oz&&z<oz+CHUNK;
 }
 function addPark(group,park,cx,cz){
   const x=DATUM.x+park.x*SCALE,z=DATUM.y+park.z*SCALE;
@@ -334,12 +332,22 @@ function makeChunk(cx,cz){
   for(const d of WORLD_ATLAS.districts){
     const stepX=d.blockX+d.streetWidth,stepZ=d.blockZ+d.streetWidth;
     const rx=d.rx*SCALE,rz=d.rz*SCALE;
-    const startU=-rx+stepX*.5,startV=-rz+stepZ*.5;
+    const startU=-rx+stepX,startV=-rz+stepZ;
     for(let u=startU;u<rx;u+=stepX)for(let v=startV;v<rz;v+=stepZ){
       const p=districtTransform(d,u,v),dx=p.x-DATUM.x,dz=p.z-DATUM.y;
       if((dx/rx)**2+(dz/rz)**2>.82)continue;
       const wx=DATUM.x+p.x,wz=DATUM.y+p.z;
       if(!inChunk(wx,wz,cx,cz)||isWaterLocal(dx,dz))continue;
+      // Keep the arrival square, civic landmarks and park footprints open;
+      // the city should read as a planned place, not buildings on every tile.
+      if(Math.hypot(dx,dz)<145)continue;
+      const landmarkClearance=WORLD_ATLAS.landmarks.some(l=>{
+        const radius=l.kind==='airport'?760:l.kind==='stadium'?235:l.kind==='port'?260:l.kind==='marina'?185:l.kind==='hotel'?125:145;
+        return Math.hypot(dx-l.x*SCALE,dz-l.z*SCALE)<radius;
+      });
+      if(landmarkClearance)continue;
+      const inPark=WORLD_ATLAS.parks.some(park=>((dx-park.x*SCALE)/(park.rx*SCALE))**2+((dz-park.z*SCALE)/(park.rz*SCALE))**2<1);
+      if(inPark)continue;
       const density=d.density*(.83+rand(wx,wz,5)*.3);
       if(rand(wx,wz,6)>density)continue;
       addBlock(group,buildings,d,u,v,wx,wz,Math.floor(rand(wx,wz,7)*10000));
@@ -369,7 +377,7 @@ export function createWorld(scene){
   addWater(scene);
   addPrimaryRoads(scene);
   const chunks=new Map(),buildings=[];
-  const spawn=new THREE.Vector3(DATUM.x,DATUM.y===undefined?0:0,DATUM.y);
+  const spawn=new THREE.Vector3(DATUM.x,0,DATUM.y);
   spawn.y=terrainHeight(spawn.x,spawn.z);
   const world={
     sun,buildings,spawn,routes:WORLD_ATLAS.roads,bounds:7200,chunkSize:CHUNK,heightAt:terrainHeight,
@@ -381,9 +389,10 @@ export function createWorld(scene){
       [-3700,3100],[-3900,3300],[-3100,3550],
     ].map(([x,z])=>new THREE.Vector3(DATUM.x+x,DATUM.y+z,0)).map(p=>new THREE.Vector3(p.x,terrainHeight(p.x,p.y),p.y)),
     vehicleSpawns:[
-      [-110,-95],[125,-115],[-260,40],[295,35],[-390,-280],[410,-320],
+      [-1450,10],[-950,10],[-450,10],[550,10],[1050,10],[1550,10],
+      [20,-1450],[20,-950],[20,550],[20,1050],
       [-1850,1050],[-2150,1550],[-3450,400],[-3550,-300],
-      [-80,-3400],[380,-3450],[4550,-1200],[4750,650],[3200,2700],[850,3250],
+      [-80,-3400],[380,-3450],[4750,-1200],[4750,650],[3200,2700],[850,3250],
     ].map(([x,z])=>new THREE.Vector3(DATUM.x+x,terrainHeight(DATUM.x+x,DATUM.y+z),DATUM.y+z)),
     update(position){
       const cx=Math.floor(position.x/CHUNK),cz=Math.floor(position.z/CHUNK),needed=new Set();
