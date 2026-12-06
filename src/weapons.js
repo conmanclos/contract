@@ -145,7 +145,7 @@ export class WeaponSystem{
     const isPerson=!!actor;
     const color=isPerson?'#d8a06f':'#e7d6a9';
     const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false});
-    const dot=new THREE.Mesh(new THREE.SphereGeometry(isPerson?.055:.075,7,6),mat);group.add(dot);
+    const dot=new THREE.Mesh(new THREE.SphereGeometry(isPerson ? .055 : .075,7,6),mat);group.add(dot);
     for(let i=0;i<5;i++){
       const particle=new THREE.Mesh(new THREE.BoxGeometry(.025,.025,.11),new THREE.MeshBasicMaterial({color:'#f8d99b',transparent:true,opacity:.9}));
       particle.position.set((Math.random()-.5)*.2,(Math.random()-.5)*.2,0);particle.rotation.z=Math.random()*Math.PI;group.add(particle);
