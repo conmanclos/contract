@@ -86,8 +86,8 @@ export class ThirdPersonCamera {
 
     if (canAutoFollow) {
       const yawDelta = Math.atan2(
-        Math.sin(characterHeading - this.yaw),
-        Math.cos(characterHeading - this.yaw)
+        Math.sin(-characterHeading - this.yaw),
+        Math.cos(-characterHeading - this.yaw)
       );
       this.yaw += yawDelta * (1 - Math.exp(-this.recenterSpeed * dt));
       this.pitch = THREE.MathUtils.damp(this.pitch, this.defaultPitch, this.pitchReturnSpeed, dt);
