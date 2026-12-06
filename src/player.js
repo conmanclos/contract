@@ -19,7 +19,7 @@ export class Player{
       const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.58,4,7),pants);leg.position.set(s*.19,.43,0);leg.castShadow=true;this.root.add(leg);this.legs.push(leg);
       const shoe=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.4),shoes);shoe.position.set(s*.19,.1,-.08);this.root.add(shoe);
     }
-    this.cameraDistance=8;this.pitch=.10;this.defaultPitch=.10;this.yaw=this.heading;this.cameraAutoFollowRate=1.15;this.cameraPitchReturnRate=1.35;
+    this.cameraDistance=8;this.pitch=.10;this.defaultPitch=.10;this.yaw=this.heading;this.cameraAutoFollowRate=3.2;this.cameraPitchReturnRate=3.0;this.cameraRecenterDelay=.65;this.lastLookInputAt=performance.now();
     this.cameraTarget=this.position.clone().add(new THREE.Vector3(0,1.55,0));
     this.camera.position.copy(this.cameraTarget).add(new THREE.Vector3(0,Math.sin(this.pitch)*this.cameraDistance,this.cameraDistance*Math.cos(this.pitch)));
     this.bindMouse();this.updateCamera(1);
@@ -35,6 +35,7 @@ export class Player{
       if(!surface||document.pointerLockElement!==surface)return;
       this.yaw-=e.movementX*.0022;
       this.pitch=THREE.MathUtils.clamp(this.pitch+e.movementY*.0022,-.38,1.05);
+      this.lastLookInputAt=performance.now();
     });
     window.addEventListener('wheel',e=>{
       if(document.pointerLockElement!==surface){
@@ -46,10 +47,15 @@ export class Player{
     const forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
     const side=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
     const moving=forward!==0||side!==0;
-    // Derive controls from the camera's real viewing direction so W is always
-    // forward on screen, A/D are screen-relative, and camera follow cannot invert input.
-    const forwardVector=new THREE.Vector3(-Math.sin(this.yaw),0,Math.cos(this.yaw)).normalize();
-    const rightVector=new THREE.Vector3(forwardVector.z,0,-forwardVector.x).normalize();
+    // Use the camera's actual world-space basis. This keeps W/S aligned with
+    // what is visibly on screen and A/D aligned with screen-left/right.
+    const forwardVector=this.camera.getWorldDirection(new THREE.Vector3());
+    forwardVector.y=0;
+    if(forwardVector.lengthSq()<1e-8)forwardVector.set(-Math.sin(this.yaw),0,Math.cos(this.yaw));
+    forwardVector.normalize();
+    const rightVector=new THREE.Vector3(1,0,0).applyQuaternion(this.camera.quaternion);
+    rightVector.y=0;
+    rightVector.normalize();
     const moveDirection=new THREE.Vector3();
     if(moving){
       moveDirection.addScaledVector(forwardVector,forward);
@@ -74,9 +80,9 @@ export class Player{
     this.root.position.copy(this.position);this.root.rotation.y=this.heading;
     const walkCycle=moving?Math.sin(performance.now()*(this.speed>6?.014:.011))*Math.min(.48,this.speed*.075):0;
     this.legs[0].rotation.x=walkCycle;this.legs[1].rotation.x=-walkCycle;
-    // Gradually recenter behind the direction of travel; deliberately slow so
-    // the view never snaps or steers the player's input as the camera catches up.
-    if(moving){
+    // Wait briefly after the last mouse movement before recentering. The
+    // return itself stays responsive; the delay is the buffer, not slow easing.
+    if(moving&&performance.now()-this.lastLookInputAt>=this.cameraRecenterDelay*1000){
       const yawDelta=Math.atan2(Math.sin(this.heading-this.yaw),Math.cos(this.heading-this.yaw));
       this.yaw+=yawDelta*(1-Math.exp(-this.cameraAutoFollowRate*dt));
       this.pitch=THREE.MathUtils.damp(this.pitch,this.defaultPitch,this.cameraPitchReturnRate,dt);
