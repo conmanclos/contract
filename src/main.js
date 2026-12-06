@@ -31,6 +31,7 @@ const missions=new MissionSystem(scene,world,save);
 const weapons=new WeaponSystem(scene,player,camera,npcs,missions);
 const ui=new GameUI({profile,save,missions,player,vehicles,weapons,scene,camera,renderer});
 weapons.onChange=()=>ui.updateWeaponHUD(weapons);
+weapons.onHit=result=>ui.hitMarker(result);
 scene.userData.worldHeightAt=world.heightAt;
 let elapsed=0;
 const keys=new Set();
