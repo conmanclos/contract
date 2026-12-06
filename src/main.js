@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { Player } from './player.js';
 import { VehicleSystem } from './vehicles.js';
+import { AmbientNPCs } from './npcs.js';
 import { MissionSystem } from './missions.js';
 import { SaveGame } from './save.js';
 import { GameUI } from './ui.js';
@@ -30,6 +31,7 @@ const profile = save.load();
 const world = createWorld(scene);
 const player = new Player(scene, camera, profile);
 const vehicles = new VehicleSystem(scene, world);
+const npcs = new AmbientNPCs(scene, world);
 const missions = new MissionSystem(scene, world, save);
 const ui = new GameUI({ profile, save, missions, player, vehicles, scene, camera });
 
@@ -85,6 +87,7 @@ function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.04);
   updateClock(dt);
+  npcs.update(dt);
   if (!ui.hasOverlay()) {
     if (vehicles.isDriving()) vehicles.update(dt, keys, player, camera, world);
     else player.update(dt, keys, vehicles, camera, world);

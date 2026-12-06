@@ -12,20 +12,30 @@ export class MissionSystem{
   this.completed=new Set(save.data.completed||[]);this.active=null;this.phase='idle';this.markers=[];this.elapsed=0;this.generateAvailable();
  }
  generateAvailable(){this.available=contracts.filter(c=>!this.completed.has(c.id));}
- accept(id){const mission=this.available.find(m=>m.id===id);if(!mission)return false;this.active={...mission};this.phase='target';this.targetMarker=makeMarker(this.scene,'#f0c36d');this.targetMarker.position.set(mission.x,0,mission.z);this.safeMarker=makeMarker(this.scene,'#71c9b8');this.safeMarker.position.set(-7,0,9);return true;}
+ accept(id){const mission=this.available.find(m=>m.id===id);if(!mission)return false;this.active={...mission};this.phase='target';this.targetMarker=makeMarker(this.scene,'#f0c36d');this.targetMarker.position.set(mission.x,0,mission.z);this.targetActor=this.createTarget(mission);this.safeMarker=makeMarker(this.scene,'#71c9b8');this.safeMarker.position.set(-7,0,9);return true;}
+ createTarget(mission){
+  const actor=new THREE.Group();actor.position.set(mission.x,0,mission.z);
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.78,5,8),new THREE.MeshStandardMaterial({color:'#5a6264',roughness:.82}));
+  body.position.y=1.12;body.castShadow=true;actor.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),new THREE.MeshStandardMaterial({color:'#bd9275',roughness:.9}));
+  head.position.y=2.02;head.castShadow=true;actor.add(head);
+  const coat=new THREE.Mesh(new THREE.BoxGeometry(.72,.52,.25),new THREE.MeshStandardMaterial({color:'#293b46',roughness:.8}));
+  coat.position.set(0,1.25,.02);actor.add(coat);
+  this.scene.add(actor);return actor;
+ }
  interact(position){
   if(this.phase==='target'&&this.active){
    if(position.distanceTo(new THREE.Vector3(this.active.x,0,this.active.z))<5){
-    this.phase='escape';this.notoriety+=1;this.targetMarker.visible=false;return 'Contract objective resolved. Return to the safehouse.';
+    this.phase='escape';this.notoriety+=1;this.targetMarker.visible=false;if(this.targetActor)this.targetActor.visible=false;return 'Contract objective resolved. Return to the safehouse.';
    }
   }else if(this.phase==='escape'&&position.distanceTo(new THREE.Vector3(-7,0,9))<7){
    this.money+=this.active.pay;this.completed.add(this.active.id);this.phase='idle';this.active=null;
-   this.targetMarker?.parent?.remove(this.targetMarker);this.safeMarker?.parent?.remove(this.safeMarker);this.generateAvailable();this.persist();
+   this.targetMarker?.parent?.remove(this.targetMarker);this.safeMarker?.parent?.remove(this.safeMarker);this.targetActor?.parent?.remove(this.targetActor);this.generateAvailable();this.persist();
    return 'Contract complete. Payment deposited.';
   }
   return null;
  }
- update(dt,position){this.elapsed+=dt;if(this.targetMarker?.visible)this.targetMarker.rotation.y+=dt*.8;if(this.safeMarker?.visible)this.safeMarker.rotation.y-=dt*.7;}
+ update(dt,position){this.elapsed+=dt;if(this.targetMarker?.visible)this.targetMarker.rotation.y+=dt*.8;if(this.safeMarker?.visible)this.safeMarker.rotation.y-=dt*.7;if(this.targetActor?.visible)this.targetActor.rotation.y=Math.sin(this.elapsed*.7)*.16;}
  persist(){this.save.write({...this.save.data,money:this.money,notoriety:this.notoriety,completed:[...this.completed]});}
  getObjective(){if(this.phase==='target')return {title:this.active.title,text:'Find '+this.active.target+' · '+this.active.district,pay:this.active.pay};if(this.phase==='escape')return {title:'Leave the area',text:'Return to your safehouse',pay:this.active.pay};return {title:'Free roam',text:'Open your phone to browse available contracts',pay:0};}
  distanceToObjective(position){if(this.phase==='target')return position.distanceTo(new THREE.Vector3(this.active.x,0,this.active.z));if(this.phase==='escape')return position.distanceTo(new THREE.Vector3(-7,0,9));return null;}
