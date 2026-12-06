@@ -187,12 +187,39 @@ function makeChunk(cx,cz) {
     }
     if(city.id==='san-amaro')addSanAmaroLandmark(group,cx,cz);
   } else {
-    // Rural cells: deterministic tree clusters, fields, ridgelines and occasional farm structures.
-    for(let i=0;i<24;i++){
+    // Rural cells are the majority of the state: forest, scrub, wetland,
+    // cultivated land and small service towns between the six urban cores.
+    const biome=nearestBiome(centerX,centerZ);
+    const treeCount=biome.id==='coastal-range'||biome.id==='great-lakes'?76:
+      biome.id==='subtropical-peninsula'?42:biome.id==='high-desert'?9:38;
+    for(let i=0;i<treeCount;i++){
       const x=minX+rand(cx,i,11)*CHUNK,z=minZ+rand(cx,i,12)*CHUNK;
       const {city:near,distance:d}=nearestCity(x,z);
-      if(near?.id==='red-mesa' || d<near.radiusKm*SCALE*1.35)continue;
-      if(near?.id==='san-amaro')addPalm(group,x,z,.8+rand(cx,i,13)*.8);else addTree(group,x,z,.8+rand(cx,i,13)*1.8);
+      if(near&&d<near.radiusKm*SCALE*.72)continue;
+      if(biome.id==='high-desert'){
+        const scrub=new THREE.Mesh(new THREE.IcosahedronGeometry(1.2+rand(cx,i,13)*2.2,0),mat('#8d805e'));
+        scrub.position.set(x,terrainHeight(x,z)+1,z);scrub.scale.set(1.8,.45,1.2);group.add(scrub);
+      }else if(biome.id==='subtropical-peninsula'||biome.id==='atlantic-estuary'){
+        addPalm(group,x,z,.7+rand(cx,i,13)*.9);
+      }else addTree(group,x,z,.8+rand(cx,i,13)*1.8);
+    }
+    if((biome.id==='river-plain'||biome.id==='great-lakes'||biome.id==='subtropical-peninsula')&&rand(cx,cz,14)>.28){
+      const fx=centerX+(rand(cx,cz,15)-.5)*250,fz=centerZ+(rand(cx,cz,16)-.5)*250;
+      const field=new THREE.Mesh(new THREE.BoxGeometry(210,.35,150),mat(biome.id==='subtropical-peninsula'?'#71845a':'#8c9564'));
+      field.position.set(fx,terrainHeight(fx,fz)+.08,fz);group.add(field);
+      const rowMat=mat('#a5a06c');
+      for(let row=-5;row<=5;row++){
+        const cropRow=new THREE.Mesh(new THREE.BoxGeometry(190,.22,1.8),rowMat);
+        cropRow.position.set(fx,terrainHeight(fx,fz)+.3,fz+row*11);group.add(cropRow);
+      }
+    }
+    if(rand(cx,cz,18)>.89){
+      const tx=centerX+(rand(cx,cz,19)-.5)*210,tz=centerZ+(rand(cx,cz,20)-.5)*210;
+      for(let n=0;n<7;n++){
+        const x=tx+(n%3-1)*42,z=tz+(Math.floor(n/3)-1)*42,h=6+rand(cx,n,21)*7;
+        const house=new THREE.Mesh(new THREE.BoxGeometry(23,h,20),mat(biome.id==='high-desert'?'#a98b6c':'#9b927e'));
+        house.position.set(x,terrainHeight(x,z)+h/2,z);house.castShadow=true;group.add(house);
+      }
     }
     if(rand(cx,cz,14)>.72){
       const x=centerX+(rand(cx,cz,15)-.5)*220,z=centerZ+(rand(cx,cz,16)-.5)*220;
