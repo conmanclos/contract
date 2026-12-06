@@ -2,9 +2,10 @@ import * as THREE from 'three';
 const OUTFITS=['#3d5159','#8a6c54','#46564a','#7c4945','#a5a19a','#34465d'];
 export class AmbientNPCs{
   constructor(scene,world){
-    this.people=[];this.clock=0;const x=world.spawn.x,z=world.spawn.z;
-    for(let i=0;i<18;i++){
-      const px=x+(i%6-2.5)*34,pz=z+(Math.floor(i/6)-1)*42;
+    this.people=[];this.clock=0;
+    const anchors=world.pedestrianSpawns?.length?world.pedestrianSpawns:[world.spawn];
+    for(let i=0;i<anchors.length;i++){
+      const anchor=anchors[i],px=anchor.x+(i%3-1)*5,pz=anchor.z+(Math.floor(i/3)%3-1)*6;
       const root=new THREE.Group();root.position.set(px,world.heightAt(px,pz),pz);scene.add(root);
       const color=new THREE.MeshStandardMaterial({color:OUTFITS[i%OUTFITS.length],roughness:.9});
       const skin=new THREE.MeshStandardMaterial({color:['#d2a17e','#956b53','#e0b997'][i%3],roughness:.9});
