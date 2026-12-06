@@ -27,9 +27,6 @@ export class VehicleSystem{
     const spots=[[0,-60],[0,60],[-92,0],[92,0],[0,152],[0,-152],[-184,0],[184,0],[-92,152],[92,-152]];
     spots.forEach((p,i)=>this.cars.push(makeCar(scene,x+p[0],z+p[1],i)));
     this.cameraTarget=new THREE.Vector3();
-    this.effects=document.createElement('div');
-    this.effects.className='driving-effects';
-    document.body.appendChild(this.effects);
   }
 
   spawn(type,position,heading=0){
@@ -43,14 +40,13 @@ export class VehicleSystem{
   }
   nearest(position,radius=4){let best=null,d=radius;for(const car of this.cars){if(car.occupied)continue;const n=car.group.position.distanceTo(position);if(n<d){d=n;best=car;}}return best;}
   enter(car,player){this.active=car;car.occupied=true;player.hide(true);player.inVehicle=true;}
-  exit(player){if(!this.active)return;const car=this.active;this.effects.style.opacity='0';
-    const canvas=document.querySelector('#game canvas');if(canvas)canvas.style.filter='';const side=new THREE.Vector3(Math.cos(car.heading),0,-Math.sin(car.heading)).multiplyScalar(2.1);player.position.copy(car.group.position).add(side);player.position.y=this.world.heightAt(player.position.x,player.position.z);player.heading=car.heading;player.root.position.copy(player.position);player.hide(false);player.inVehicle=false;car.occupied=false;this.active=null;}
+  exit(player){if(!this.active)return;const car=this.active;const canvas=document.querySelector('#game canvas');if(canvas)canvas.style.filter='';const side=new THREE.Vector3(Math.cos(car.heading),0,-Math.sin(car.heading)).multiplyScalar(2.1);player.position.copy(car.group.position).add(side);player.position.y=this.world.heightAt(player.position.x,player.position.z);player.heading=car.heading;player.root.position.copy(player.position);player.hide(false);player.inVehicle=false;car.occupied=false;this.active=null;}
   isDriving(){return !!this.active;}
   update(dt,keys,player,camera,world){
     const car=this.active;if(!car)return;
     const throttle=keys.has('KeyW')||keys.has('ArrowUp')?1:0;
     const brake=keys.has('KeyS')||keys.has('ArrowDown')?1:0;
-    const steerInput=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
+    const steerInput=(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)-(keys.has('KeyD')||keys.has('ArrowRight')?1:0);
     const maxForward=16,maxReverse=6;
     if(throttle){
       car.speed=Math.min(maxForward,car.speed+11.5*dt);
@@ -65,7 +61,7 @@ export class VehicleSystem{
     // vehicle's forward speed converts that angle into a gradual turn.
     car.steer=THREE.MathUtils.damp(car.steer||0,steerInput,6.5,dt);
     const speedRatio=Math.min(Math.abs(car.speed)/maxForward,1);
-    const steeringAngle=car.steer*.24*(1-speedRatio*.38);
+    const steeringAngle=car.steer*.34*(1-speedRatio*.28);
     const wheelbase=2.7;
     if(Math.abs(car.speed)>.18){
       car.heading+=Math.abs(car.speed)/wheelbase*Math.tan(steeringAngle)*dt*Math.sign(car.speed);
@@ -88,20 +84,14 @@ export class VehicleSystem{
     player.cameraRig.update(dt,car.group.position,car.heading,Math.abs(car.speed)>.15);
 
     // Subtle body-roll cue under cornering, increasing with speed.
-    const targetRoll=THREE.MathUtils.clamp(-car.steer*speedRatio*.075,-.075,.075);
+    const targetRoll=THREE.MathUtils.clamp(-car.steer*speedRatio*.025,-.025,.025);
     car.cameraRoll=THREE.MathUtils.damp(car.cameraRoll||0,targetRoll,5.5,dt);
-    camera.rotation.z+=car.cameraRoll;
+    camera.rotation.z=car.cameraRoll;
 
-    // Lightweight speed blur and peripheral streaks; fades out when stopped.
-    const effects=this.effects;
-    if(effects){
-      const intensity=THREE.MathUtils.smoothstep(speedRatio,.18,.9);
-      effects.style.opacity=String(intensity*.72);
-      effects.style.setProperty('--speed-blur',String((intensity*.65).toFixed(3))+'px');
-      effects.style.setProperty('--speed-streak',String((intensity*.32).toFixed(3)));
-      const canvas=document.querySelector('#game canvas');
-      if(canvas)canvas.style.filter=intensity>.02?`blur(${(intensity*.42).toFixed(2)}px)`:'';
-    }
+    // Very restrained speed softness only; no screen-space streak overlay.
+    const blur=THREE.MathUtils.smoothstep(speedRatio,.35,1)*.14;
+    const canvas=document.querySelector('#game canvas');
+    if(canvas)canvas.style.filter=blur>.01?`blur(${blur.toFixed(2)}px)`:'';
   }
   speed(){return this.active?Math.abs(this.active.speed):0;}
 }
