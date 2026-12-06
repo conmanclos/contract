@@ -33,8 +33,13 @@ function nearestCity(x,z) {
   }
   return {city:best,distance};
 }
+function segmentDistance(x,z,ax,az,bx,bz) {
+  const dx=bx-ax,dz=bz-az,t=THREE.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);
+  return Math.hypot(x-(ax+t*dx),z-(az+t*dz));
+}
 function isWater(x,z) {
   if(x < -29000) return true;
+  if(segmentDistance(x,z,-7000,-12000,17000,4000)<155) return true;
   const lake=Math.hypot((x-16000)/7500,(z+19000)/5250)<1;
   const estuary=Math.hypot((x-33000)/3500,(z+2500)/7750)<1;
   const bay=Math.hypot((x-24500)/4250,(z-25500)/4500)<1;
@@ -48,9 +53,11 @@ function terrainHeight(x,z) {
   const hills=(Math.sin(x*.0017+z*.0009)*Math.cos(z*.0013-x*.0011))*34;
   const desert=city?.id==='red-mesa' ? Math.sin(x*.0007)*13 : 0;
   const lowland=smooth(0,14000,distance);
-  return (broad+hills+desert)*lowland;
+  const westernRange=Math.exp(-Math.pow((x+19000)/3800,2))*(190+75*Math.sin(z*.00055));
+  const northernRidge=Math.exp(-Math.pow((z+24500)/2600,2))*(105+45*Math.sin(x*.00042));
+  return (broad+hills+desert+westernRange+northernRidge)*lowland;
 }
-function roadMesh(points,width,y=0.8) {
+function roadMesh(points,width,y=0.8,material=materials.asphalt) {
   const vertices=[], indices=[];
   for(let i=0;i<points.length;i++){
     const prev=points[Math.max(0,i-1)], next=points[Math.min(points.length-1,i+1)];
@@ -63,7 +70,7 @@ function roadMesh(points,width,y=0.8) {
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setIndex(indices);geometry.computeVertexNormals();
-  return new THREE.Mesh(geometry,materials.asphalt);
+  return new THREE.Mesh(geometry,material);
 }
 function routePoints(ids) {
   const cities=ids.map(id=>WORLD_ATLAS.cities.find(c=>c.id===id)).filter(Boolean);
@@ -151,6 +158,8 @@ function makeChunk(cx,cz) {
   return {group,buildings};
 }
 function addWater(scene) {
+  const riverCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-7000,-2,-12000),new THREE.Vector3(-1000,-2,-8500),new THREE.Vector3(6500,-2,-3500),new THREE.Vector3(17000,-2,4000)]);
+  scene.add(roadMesh(riverCurve.getPoints(180),310,-2,materials.water));
   const addPlane=(w,d,x,z,color=materials.water)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),color);m.rotation.x=-Math.PI/2;m.position.set(x,-2,z);scene.add(m);};
   // Pacific edge, Great Lake, Crown tidal estuary and Palmetto Bay.
   addPlane(15000,65000,-36500,0);
