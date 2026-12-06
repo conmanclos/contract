@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-const SAFE={x:23000,z:20000};
+const SAFE={x:21150,z:21350};
 const contracts=[
- {id:'SA-001',title:'A Quiet Introduction',client:'THE BROKER',district:'Little Palms',target:'MARCUS VALE',brief:'A first contract has arrived. Find the marked contact in Little Palms and close the job to establish your reputation.',pay:2500,difficulty:'INTRODUCTORY',x:SAFE.x+85,z:SAFE.z-70},
- {id:'SA-002',title:'Loose Ends',client:'PRIVATE CLIENT',district:'Central San Amaro',target:'ELI ROURKE',brief:'A well-connected client needs a sensitive problem resolved. The city is watching; keep your approach measured.',pay:8500,difficulty:'STANDARD',x:SAFE.x-145,z:SAFE.z-185},
- {id:'SA-003',title:'The Long Way Home',client:'THE FIXER',district:'Solara Beach',target:'NADIA CROSS',brief:'A high-value opportunity near the waterfront. Learn the area before committing.',pay:14500,difficulty:'ADVANCED',x:SAFE.x+280,z:SAFE.z+160},
+ {id:'SA-001',title:'A Quiet Introduction',client:'THE BROKER',district:'Little Palms',target:'MARCUS VALE',brief:'A first contract has arrived. Find the marked contact in Little Palms and close the job to establish your reputation.',pay:2500,difficulty:'INTRODUCTORY',x:21450,z:21100},
+ {id:'SA-002',title:'Loose Ends',client:'PRIVATE CLIENT',district:'Central San Amaro',target:'ELI ROURKE',brief:'A well-connected client needs a sensitive problem resolved. The city is watching; keep your approach measured.',pay:8500,difficulty:'STANDARD',x:23350,z:19650},
+ {id:'SA-003',title:'The Long Way Home',client:'THE FIXER',district:'Solara Beach',target:'NADIA CROSS',brief:'A high-value opportunity near the waterfront. Learn the area before committing.',pay:14500,difficulty:'ADVANCED',x:27650,z:18900},
 ];
 const makeMarker=(scene,color)=>{const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.16,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9}));ring.rotation.x=Math.PI/2;ring.position.y=.2;g.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,8,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.28}));beam.position.y=4;g.add(beam);scene.add(g);return g;};
 export class MissionSystem{
