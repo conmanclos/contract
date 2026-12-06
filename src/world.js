@@ -169,7 +169,7 @@ export function createWorld(scene) {
   const chunks=new Map(),buildings=[];
   const spawn=new THREE.Vector3(23000,0,20000);
   const world={
-    sun,buildings,spawn,routes,materials,bounds:36000,chunkSize:CHUNK,
+    sun,buildings,spawn,routes,materials,bounds:36000,chunkSize:CHUNK,heightAt:terrainHeight,
     update(position){
       const cx=Math.floor(position.x/CHUNK),cz=Math.floor(position.z/CHUNK);
       const needed=new Set();
