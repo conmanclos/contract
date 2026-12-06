@@ -43,7 +43,8 @@ export class VehicleSystem{
   }
   nearest(position,radius=4){let best=null,d=radius;for(const car of this.cars){if(car.occupied)continue;const n=car.group.position.distanceTo(position);if(n<d){d=n;best=car;}}return best;}
   enter(car,player){this.active=car;car.occupied=true;player.hide(true);player.inVehicle=true;}
-  exit(player){if(!this.active)return;const car=this.active;this.effects.style.opacity='0';const side=new THREE.Vector3(Math.cos(car.heading),0,-Math.sin(car.heading)).multiplyScalar(2.1);player.position.copy(car.group.position).add(side);player.position.y=this.world.heightAt(player.position.x,player.position.z);player.heading=car.heading;player.root.position.copy(player.position);player.hide(false);player.inVehicle=false;car.occupied=false;this.active=null;}
+  exit(player){if(!this.active)return;const car=this.active;this.effects.style.opacity='0';
+    const canvas=document.querySelector('#game canvas');if(canvas)canvas.style.filter='';const side=new THREE.Vector3(Math.cos(car.heading),0,-Math.sin(car.heading)).multiplyScalar(2.1);player.position.copy(car.group.position).add(side);player.position.y=this.world.heightAt(player.position.x,player.position.z);player.heading=car.heading;player.root.position.copy(player.position);player.hide(false);player.inVehicle=false;car.occupied=false;this.active=null;}
   isDriving(){return !!this.active;}
   update(dt,keys,player,camera,world){
     const car=this.active;if(!car)return;
@@ -98,6 +99,8 @@ export class VehicleSystem{
       effects.style.opacity=String(intensity*.72);
       effects.style.setProperty('--speed-blur',String((intensity*.65).toFixed(3))+'px');
       effects.style.setProperty('--speed-streak',String((intensity*.32).toFixed(3)));
+      const canvas=document.querySelector('#game canvas');
+      if(canvas)canvas.style.filter=intensity>.02?`blur(${(intensity*.42).toFixed(2)}px)`:'';
     }
   }
   speed(){return this.active?Math.abs(this.active.speed):0;}
