@@ -81,11 +81,14 @@ export class VehicleSystem{
     player.position.copy(car.group.position);
     // Reuse the same mouse-look and follow behavior as walking, without
     // touching the player's movement or character-turning code.
-    // The camera rig's lookAt must always use world-up. Do not write to
-    // camera.rotation after lookAt: that changes the Euler orientation again
-    // and can reintroduce roll / inversion.
+    // Let the orbit rig establish a clean world-up view first. Then apply
+    // a tiny LOCAL-axis bank for cornering. lookAt resets the camera quaternion
+    // on the next frame, so this never accumulates or flips the camera.
     camera.up.set(0,1,0);
     player.cameraRig.update(dt,car.group.position,car.heading,Math.abs(car.speed)>.15);
+    const targetRoll=THREE.MathUtils.clamp(-car.steer*speedRatio*.009,-.009,.009);
+    car.cameraRoll=THREE.MathUtils.damp(car.cameraRoll||0,targetRoll,4.5,dt);
+    camera.rotateZ(car.cameraRoll);
 
     // Very restrained speed softness only; no screen-space streak overlay.
     const blur=THREE.MathUtils.smoothstep(speedRatio,.35,1)*.14;
