@@ -74,8 +74,11 @@ export class GameUI{
   el.querySelector('#reset').onclick=()=>{if(confirm('Delete this local CONTRACT save?')){this.save.reset();location.reload();}};
  }
  settings(){
-  const el=this.showOverlay(`<section class="app-window"><header><div><small>PREFERENCES</small><h2>SETTINGS</h2></div><button class="close">×</button></header><div class="setting-row"><span>Graphics quality</span><select id="quality"><option>high</option><option>medium</option><option>low</option></select></div><p class="muted">Right mouse button + drag rotates the camera. Browser fullscreen is available with F11.</p></section>`);
+  const current=this.save.data.settings?.quality||'high';
+  const el=this.showOverlay(`<section class="app-window"><header><div><small>PREFERENCES</small><h2>SETTINGS</h2></div><button class="close">×</button></header><div class="setting-row"><span>Graphics quality</span><select id="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div><p class="muted">Right mouse button + drag rotates the camera. Browser fullscreen is available with F11. Graphics quality adjusts render resolution for this browser.</p></section>`);
   el.querySelector('.close').onclick=()=>this.phone();
+  const quality=el.querySelector('#quality');quality.value=current;
+  quality.onchange=()=>{const value=quality.value;const ratio=value==='low'?1:value==='medium'?Math.min(window.devicePixelRatio||1,1.35):Math.min(window.devicePixelRatio||1,1.75);this.renderer.setPixelRatio(ratio);this.renderer.setSize(window.innerWidth,window.innerHeight);this.save.write({...this.save.data,settings:{...this.save.data.settings,quality:value}});this.toast('Graphics preference saved');};
  }
  showIntro(){
   if(this.save.data.profile?.introSeen)return;

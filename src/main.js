@@ -33,7 +33,7 @@ const player = new Player(scene, camera, profile);
 const vehicles = new VehicleSystem(scene, world);
 const npcs = new AmbientNPCs(scene, world);
 const missions = new MissionSystem(scene, world, save);
-const ui = new GameUI({ profile, save, missions, player, vehicles, scene, camera });
+const ui = new GameUI({ profile, save, missions, player, vehicles, scene, camera, renderer });
 
 let paused = false;
 let elapsed = 0;
