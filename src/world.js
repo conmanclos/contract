@@ -25,6 +25,14 @@ const rand = (x,z,s=0) => {
 };
 const smooth = (a,b,t) => { const x=THREE.MathUtils.clamp((t-a)/(b-a),0,1); return x*x*(3-2*x); };
 const cityPoint = city => ({x:city.x*SCALE,z:city.z*SCALE});
+function nearestBiome(x,z) {
+  let best=WORLD_ATLAS.biomes[0],score=Infinity;
+  for(const biome of WORLD_ATLAS.biomes){
+    const d=Math.hypot(x-biome.x*SCALE,z-biome.z*SCALE)/biome.radiusKm;
+    if(d<score){score=d;best=biome;}
+  }
+  return best;
+}
 function nearestCity(x,z) {
   let best=null, distance=Infinity;
   for (const city of WORLD_ATLAS.cities) {
@@ -51,11 +59,13 @@ function terrainHeight(x,z) {
   const {city,distance}=nearestCity(x,z);
   const broad=Math.sin(x*.00019+z*.00011)*23+Math.cos(z*.00023-x*.00008)*17;
   const hills=(Math.sin(x*.0017+z*.0009)*Math.cos(z*.0013-x*.0011))*34;
-  const desert=city?.id==='red-mesa' ? Math.sin(x*.0007)*13 : 0;
+  const biome=nearestBiome(x,z);
+  const desert=biome.id==='high-desert' ? Math.sin(x*.0007+z*.00024)*19+Math.cos(z*.00038)*11 : 0;
+  const wetland=biome.id==='subtropical-peninsula' ? Math.sin(x*.00031)*8+Math.cos(z*.00029)*7 : 0;
   const lowland=smooth(0,14000,distance);
   const westernRange=Math.exp(-Math.pow((x+19000)/3800,2))*(190+75*Math.sin(z*.00055));
   const northernRidge=Math.exp(-Math.pow((z+24500)/2600,2))*(105+45*Math.sin(x*.00042));
-  return (broad+hills+desert+westernRange+northernRidge)*lowland;
+  return (broad+hills+desert+wetland+westernRange+northernRidge)*lowland;
 }
 function roadMesh(points,width,y=0.8,material=materials.asphalt) {
   const vertices=[], indices=[];
@@ -129,12 +139,14 @@ function makeChunk(cx,cz) {
     const x=originX+positions.getX(i),z=originZ+positions.getZ(i);
     positions.setY(i,terrainHeight(x,z));
     const {city,distance}=nearestCity(x,z);
-    let color=new THREE.Color('#65765a');
-    if(city?.id==='red-mesa')color.set('#a78a68');
-    if(city?.id==='vesper-bay')color.set('#718071');
-    if(city?.id==='san-amaro')color.set('#6f8264');
-    if(city?.id==='lakehaven'||city?.id==='ironwood')color.set('#71806c');
-    if(distance<city.radiusKm*SCALE*.8)color.lerp(new THREE.Color('#77796d'),.34);
+    const biome=nearestBiome(x,z);
+    const landColors={
+      'pacific-coast':'#748575','coastal-range':'#536b4e','high-desert':'#b69a73',
+      'river-plain':'#87936a','great-lakes':'#71836b','atlantic-estuary':'#89927b',
+      'subtropical-peninsula':'#718b61'
+    };
+    let color=new THREE.Color(landColors[biome.id]||'#65765a');
+    if(city && distance<city.radiusKm*SCALE*.68)color.lerp(new THREE.Color('#77796d'),.38);
     const variation=(rand(Math.floor(x/80),Math.floor(z/80))-0.5)*.09;
     color.offsetHSL(0,0,variation);colors.push(color.r,color.g,color.b);
   }
@@ -145,13 +157,13 @@ function makeChunk(cx,cz) {
   const minX=originX-CHUNK/2,maxX=originX+CHUNK/2,minZ=originZ-CHUNK/2,maxZ=originZ+CHUNK/2;
   const centerX=(minX+maxX)/2,centerZ=(minZ+maxZ)/2;
   const {city,distance}=nearestCity(centerX,centerZ);
-  const urban=city && distance<city.radiusKm*SCALE;
+  const urban=city && distance<city.radiusKm*SCALE*.72;
   if(urban){
     const spacing=92, startX=Math.floor(minX/spacing)*spacing,startZ=Math.floor(minZ/spacing)*spacing;
     for(let x=startX;x<maxX;x+=spacing)for(let z=startZ;z<maxZ;z+=spacing){
       const bx=x+spacing/2,bz=z+spacing/2;
       if(city.id==='san-amaro' && (Math.hypot(bx-22900,bz-19700)<190 || Math.hypot(bx-23550,bz-20450)<165 || Math.abs(bx-21800)<210 && Math.abs(bz-21100)<240))continue;
-      const edge=Math.hypot(bx-city.x*SCALE,bz-city.z*SCALE)/(city.radiusKm*SCALE);
+      const edge=Math.hypot(bx-city.x*SCALE,bz-city.z*SCALE)/(city.radiusKm*SCALE*.72);
       const density=1-smooth(.62,1.08,edge);
       if(rand(x,z,1)>density*.9)continue;
       const w=24+rand(x,z,2)*36,d=24+rand(x,z,3)*36;
