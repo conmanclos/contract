@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { WORLD_ATLAS } from './world-map.js';
 
 const SCALE=1000, CHUNK=600, ACTIVE_RADIUS=1;
-const DATUM=new THREE.Vector2(23000,20000);
+const DATUM=new THREE.Vector2(WORLD_ATLAS.datum.x*SCALE,WORLD_ATLAS.datum.z*SCALE);
 const material=(color,roughness=.9,metalness=.02)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const M={
   asphalt:material('#292f32',.96), sidewalk:material('#b6b2a7',.95),
@@ -178,7 +178,7 @@ function addMass(group,buildings,x,z,w,d,h,style,seed){
   const colors=PALETTES[style]||PALETTES.mixed;
   const color=colors[Math.floor(rand(x,z,seed)*colors.length)];
   const base=terrainHeight(x,z);
-  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color,.88,style==='downtown'?.16:.02));
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color,.88,style==='downtown'?0.16:0.02));
   body.position.set(x,base+h/2,z);body.castShadow=true;body.receiveShadow=true;group.add(body);
   buildings.push({x,z,w,d,h});
   return {base,body};
