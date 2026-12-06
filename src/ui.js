@@ -68,7 +68,8 @@ export class GameUI{
 
   const player=point(this.player.position.x,this.player.position.z);
   const arrowLength=large?18:9,arrowWidth=large?9:4.5;
-  const heading=this.currentHeading??this.player.heading;\n  const dx=Math.sin(heading),dy=Math.cos(heading);
+  const heading=this.currentHeading??this.player.heading;
+  const dx=Math.sin(heading),dy=Math.cos(heading);
   const px=-dy,py=dx;
   c.fillStyle='#8ce2d2';c.strokeStyle='#092027';c.lineWidth=large?2:1;
   c.beginPath();
