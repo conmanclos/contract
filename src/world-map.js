@@ -57,6 +57,7 @@ export const WORLD_ATLAS = freeze({
   parks: freeze([
     freeze({ id:'bayfront-commons', x:1.0, z:-.8, rx:.42, rz:.78, name:'Bayfront Commons' }),
     freeze({ id:'civic-green', x:-.65, z:-.45, rx:.38, rz:.3, name:'Civic Green' }),
+    freeze({ id:'arrival-square', x:0, z:0, rx:.18, rz:.18, name:'Arrival Square' }),
     freeze({ id:'northshore-park', x:-1.0, z:-3.15, rx:.8, rz:.42, name:'Northshore Park' }),
     freeze({ id:'mangrove-reserve', x:-5.15, z:5.15, rx:1.35, rz:1.0, name:'Palmetto Mangrove Reserve' }),
     freeze({ id:'solara-gardens', x:4.55, z:2.1, rx:.3, rz:.65, name:'Solara Gardens' }),
