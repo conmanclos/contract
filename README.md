@@ -29,7 +29,7 @@ Open the local URL printed by Vite (normally http://localhost:5173).
 ## Current prototype systems
 
 - Third-person 3D camera and controllable character
-- A generated city blockout with a road grid, district character, waterfront, buildings, palms and street props
+- An authored San Amaro city plan with eight distinct districts, a mainland/bay/barrier-island layout, wetlands, a causeway, bridges, parks and district-specific street patterns
 - Drivable and enterable street vehicles with basic building collision
 - Ambient pedestrians moving along sidewalk routes
 - Visible contract target characters at active objectives
@@ -46,7 +46,7 @@ Progress is stored in this browser's local storage under `contract.save.v1`. Cle
 ## Project structure
 
 - `src/main.js` — application bootstrap, input and render loop
-- `src/world.js` — city blockout and lighting
+- `src/world.js` — streamed San Amaro terrain, roads, bridges, districts and building massing
 - `src/player.js` — third-person character controller and camera
 - `src/vehicles.js` — vehicle creation and driving
 - `src/missions.js` — contracts, objectives, rewards and notoriety
