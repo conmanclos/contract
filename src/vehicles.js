@@ -84,8 +84,8 @@ export class VehicleSystem{
     player.cameraRig.update(dt,car.group.position,car.heading,Math.abs(car.speed)>.15);
 
     // Subtle body-roll cue under cornering, increasing with speed.
-    const targetRoll=THREE.MathUtils.clamp(-car.steer*speedRatio*.025,-.025,.025);
-    car.cameraRoll=THREE.MathUtils.damp(car.cameraRoll||0,targetRoll,5.5,dt);
+    const targetRoll=THREE.MathUtils.clamp(-car.steer*speedRatio*.006,-.006,.006);
+    car.cameraRoll=THREE.MathUtils.damp(car.cameraRoll||0,targetRoll,3.5,dt);
     camera.rotation.z=car.cameraRoll;
 
     // Very restrained speed softness only; no screen-space streak overlay.
