@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 const LOADOUT=[
-  {id:'pistol',name:'SERVICE PISTOL',mag:12,reserve:60,rate:.24,spread:.004,reload:1.15,range:95},
-  {id:'smg',name:'COMPACT SMG',mag:30,reserve:120,rate:.095,spread:.018,reload:1.55,range:110},
+  {id:'pistol',name:'SERVICE PISTOL',mag:12,reserve:60,rate:.24,spread:.004,reload:1.15,range:95,recoil:.8},
+  {id:'smg',name:'COMPACT SMG',mag:30,reserve:120,rate:.095,spread:.018,reload:1.55,range:110,recoil:.42},
   {id:'shotgun',name:'PUMP SHOTGUN',mag:6,reserve:36,rate:.72,spread:.075,pellets:7,reload:1.9,range:48},
 ];
 const mat=(color,roughness=.55,metalness=.2)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -39,7 +39,7 @@ export class WeaponSystem{
   fire(){
     if(this.player.inVehicle||this.reloading>0||this.cooldown>0)return false;
     const weapon=this.active;if(weapon.ammo<=0){this.beginReload();return false;}
-    weapon.ammo--;this.cooldown=weapon.rate;this.flashTime=.055;this.shotKick=1;if(this.muzzle)this.muzzle.visible=true;
+    weapon.ammo--;this.cooldown=weapon.rate;this.flashTime=.055;this.shotKick=weapon.recoil||1;if(this.muzzle)this.muzzle.visible=true;
     const worldObjects=this.scene.children.filter(object=>object!==this.player.root&&!(object instanceof THREE.Line));
     for(let i=0;i<(weapon.pellets||1);i++){
       this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(this.center,this.camera);
@@ -89,7 +89,7 @@ export class WeaponSystem{
     if(this.reloading>0){this.reloading=Math.max(0,this.reloading-dt);if(this.reloading===0){const count=Math.min(this.active.mag-this.active.ammo,this.active.reserve);this.active.ammo+=count;this.active.reserve-=count;this.onChange?.();}}
     this.flashTime=Math.max(0,this.flashTime-dt);if(this.muzzle)this.muzzle.visible=this.flashTime>0;
     this.shotKick=Math.max(0,this.shotKick-dt*8);this.weaponRoot.visible=!this.player.inVehicle;
-    this.weaponRoot.position.z=.38-this.shotKick*.12;this.weaponRoot.rotation.x=-this.shotKick*.09;
+    this.weaponRoot.position.z=.38-this.shotKick*.08;this.weaponRoot.rotation.x=-this.shotKick*.055;
     this.weaponRoot.rotation.y=-this.player.cameraRig.yaw-this.player.heading;
     for(let i=this.tracers.length-1;i>=0;i--){const t=this.tracers[i];t.life-=dt;t.line.material.opacity=Math.max(0,t.life/t.max);if(t.life<=0){this.scene.remove(t.line);t.line.geometry.dispose();t.line.material.dispose();this.tracers.splice(i,1);}}
     for(let i=this.effects.length-1;i>=0;i--){const e=this.effects[i];e.life-=dt;if(e.life<=0){this.scene.remove(e.mesh);e.mesh.geometry.dispose();e.mesh.material.dispose();this.effects.splice(i,1);}}
