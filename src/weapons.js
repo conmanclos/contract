@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const LOADOUT=[
   {id:'pistol',name:'SERVICE PISTOL',mag:12,reserve:60,rate:.24,spread:.004,reload:1.15,range:95,recoil:.8},
   {id:'smg',name:'COMPACT SMG',mag:30,reserve:120,rate:.095,spread:.018,reload:1.55,range:110,recoil:.42},
-  {id:'shotgun',name:'PUMP SHOTGUN',mag:6,reserve:36,rate:.72,spread:.075,pellets:7,reload:1.9,range:48},
+  {id:'shotgun',name:'PUMP SHOTGUN',mag:6,reserve:36,rate:.72,spread:.075,pellets:7,reload:1.9,range:48,recoil:1.3},
 ];
 const mat=(color,roughness=.55,metalness=.2)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 export class WeaponSystem{
