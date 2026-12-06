@@ -11,7 +11,7 @@ export class AmbientNPCs{
       const body=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.68,4,7),color);body.position.y=1;body.castShadow=true;root.add(body);
       const head=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),skin);head.position.y=1.82;head.castShadow=true;root.add(head);
       const a=new THREE.Vector3(px,root.position.y,pz),b=new THREE.Vector3(px,root.position.y,pz+12);
-      this.people.push({root,a,b,direction:1,phase:i*.7});
+      this.people.push({root,a,b,groundY:root.position.y,direction:1,phase:i*.7});
     }
   }
   update(dt){
@@ -21,7 +21,7 @@ export class AmbientNPCs{
       if(delta.length()<.6){person.direction*=-1;continue;}
       delta.normalize();person.root.position.addScaledVector(delta,dt*.75);
       person.root.rotation.y=Math.atan2(delta.x,delta.z);
-      person.root.position.y+=Math.abs(Math.sin(this.clock*4+person.phase))*.0008;
+      person.root.position.y=person.groundY+Math.abs(Math.sin(this.clock*4+person.phase))*.035;
     }
   }
 }
