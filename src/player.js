@@ -17,7 +17,7 @@ export class Player{
     this.head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),skin);this.head.position.y=2.02;this.head.castShadow=true;this.root.add(this.head);
     this.legs=[];
     for(const s of [-1,1]){
-      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.58,4,7),pants);leg.position.set(s*.19,.43,0);leg.castShadow=true;this.root.add(leg);this.legs.push(leg);
+      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.58,4,7),pants);leg.position.set(s*.19,.43,0);leg.castShadow=true;this.root.add(leg);
       const shoe=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.4),shoes);shoe.position.set(s*.19,.1,-.08);this.root.add(shoe);
     }
     this.cameraRig=new ThirdPersonCamera(scene,camera,lookSurface);
@@ -27,8 +27,6 @@ export class Player{
     const forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
     const side=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
     const moving=forward!==0||side!==0;
-    // Read movement axes from the independent camera rig, never from the
-    // character heading or a potentially stale camera world matrix.
     const {forward:forwardVector,right:rightVector}=this.cameraRig.getMoveBasis();
     const moveDirection=new THREE.Vector3();
     if(moving){
@@ -43,7 +41,7 @@ export class Player{
       this.position.addScaledVector(moveDirection,this.speed*dt);
       const desiredHeading=Math.atan2(moveDirection.x,moveDirection.z);
       const angleDelta=Math.atan2(Math.sin(desiredHeading-this.heading),Math.cos(desiredHeading-this.heading));
-      this.heading+=angleDelta*(1-Math.exp(-6.5*dt));
+      this.heading+=angleDelta*(1-Math.exp(-10*dt));
     }
     this.position.x=THREE.MathUtils.clamp(this.position.x,-35500,35500);
     this.position.z=THREE.MathUtils.clamp(this.position.z,-27500,27500);
@@ -54,7 +52,6 @@ export class Player{
     this.root.position.copy(this.position);this.root.rotation.y=this.heading;
     const walkCycle=moving?Math.sin(performance.now()*(this.speed>6?.014:.011))*Math.min(.48,this.speed*.075):0;
     this.legs[0].rotation.x=walkCycle;this.legs[1].rotation.x=-walkCycle;
-    // The rig owns all mouse look, buffering, vertical reset and camera follow.
     this.cameraRig.update(dt,this.position,this.heading,moving);
   }
   hide(value){this.root.visible=!value;}
