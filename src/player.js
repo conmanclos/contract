@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 export class Player{
-  constructor(scene,camera,profile,world){
-    this.scene=scene;this.camera=camera;this.profile=profile;
+  constructor(scene,camera,profile,world,lookSurface=null){
+    this.scene=scene;this.camera=camera;this.profile=profile;this.lookSurface=lookSurface;
     const saved=profile.position||world.spawn.toArray();
     this.position=new THREE.Vector3(...(Math.hypot(saved[0],saved[2])<100?world.spawn.toArray():saved));
     this.position.y=world.heightAt(this.position.x,this.position.z);
@@ -25,33 +25,31 @@ export class Player{
     this.bindMouse();this.updateCamera(1);
   }
   bindMouse(){
-    let dragging=false,lastX=0,lastY=0;
-    const begin=e=>{if(e.button===0||e.button===1||e.button===2){dragging=true;lastX=e.clientX;lastY=e.clientY;}};
-    const end=()=>{dragging=false;};
-    window.addEventListener('mousedown',begin);
-    window.addEventListener('mouseup',end);
-    window.addEventListener('blur',end);
+    const surface=this.lookSurface;
+    if(surface){
+      surface.addEventListener('click',()=>{
+        if(document.pointerLockElement!==surface&&!document.pointerLockElement)surface.requestPointerLock?.();
+      });
+    }
     window.addEventListener('mousemove',e=>{
-      if(!dragging)return;
-      const dx=e.clientX-lastX,dy=e.clientY-lastY;
-      this.yaw-=dx*.006;
-      this.pitch=THREE.MathUtils.clamp(this.pitch+dy*.004,-.38,1.05);
-      lastX=e.clientX;lastY=e.clientY;
+      if(!surface||document.pointerLockElement!==surface)return;
+      this.yaw-=e.movementX*.0022;
+      this.pitch=THREE.MathUtils.clamp(this.pitch+e.movementY*.0022,-.38,1.05);
     });
     window.addEventListener('wheel',e=>{
-      this.cameraDistance=THREE.MathUtils.clamp(this.cameraDistance+Math.sign(e.deltaY)*.8,4.2,13);
+      if(document.pointerLockElement!==surface){
+        this.cameraDistance=THREE.MathUtils.clamp(this.cameraDistance+Math.sign(e.deltaY)*.8,4.2,13);
+      }
     },{passive:true});
-    window.addEventListener('contextmenu',e=>e.preventDefault());
   }
   update(dt,keys,vehicles,camera,world){
     const forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
     const side=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
-    const inputLength=Math.hypot(forward,side);
-    const moving=inputLength>0;
+    const moving=forward!==0||side!==0;
     const cameraYaw=this.yaw;
-    // Camera-relative movement: W follows the view direction and D is screen-right.
-    const forwardVector=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
-    const rightVector=new THREE.Vector3(-Math.cos(cameraYaw),0,Math.sin(cameraYaw));
+    // W follows the direction the camera is looking, projected onto the ground.
+    const forwardVector=new THREE.Vector3(-Math.sin(cameraYaw),0,Math.cos(cameraYaw));
+    const rightVector=new THREE.Vector3(Math.cos(cameraYaw),0,Math.sin(cameraYaw));
     const moveDirection=new THREE.Vector3();
     if(moving){
       moveDirection.addScaledVector(forwardVector,forward);
@@ -63,7 +61,6 @@ export class Player{
     const old=this.position.clone();
     if(moving){
       this.position.addScaledVector(moveDirection,this.speed*dt);
-      // Turn toward travel direction using the shortest angular path.
       const desiredHeading=Math.atan2(moveDirection.x,moveDirection.z);
       const angleDelta=Math.atan2(Math.sin(desiredHeading-this.heading),Math.cos(desiredHeading-this.heading));
       this.heading+=angleDelta*(1-Math.exp(-10*dt));
@@ -75,18 +72,17 @@ export class Player{
     }
     this.position.y=world.heightAt(this.position.x,this.position.z);
     this.root.position.copy(this.position);this.root.rotation.y=this.heading;
-    const walkCycle=moving?Math.sin(performance.now()*(this.speed>6? .014:.011))*Math.min(.48,this.speed*.075):0;
+    const walkCycle=moving?Math.sin(performance.now()*(this.speed>6?.014:.011))*Math.min(.48,this.speed*.075):0;
     this.legs[0].rotation.x=walkCycle;this.legs[1].rotation.x=-walkCycle;
     this.updateCamera(dt);
   }
   updateCamera(dt){
     const target=this.position.clone().add(new THREE.Vector3(0,1.55,0));
-    const orbitYaw=this.yaw;
     const horizontal=this.cameraDistance*Math.cos(this.pitch);
     const desired=target.clone().add(new THREE.Vector3(
-      Math.sin(orbitYaw)*horizontal,
+      Math.sin(this.yaw)*horizontal,
       Math.sin(this.pitch)*this.cameraDistance,
-      -Math.cos(orbitYaw)*horizontal
+      -Math.cos(this.yaw)*horizontal
     ));
     const follow=1-Math.exp(-8*dt);
     this.cameraTarget.lerp(target,1-Math.exp(-10*dt));
