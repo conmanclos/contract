@@ -19,7 +19,7 @@ export class Player{
       const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.58,4,7),pants);leg.position.set(s*.19,.43,0);leg.castShadow=true;this.root.add(leg);this.legs.push(leg);
       const shoe=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.4),shoes);shoe.position.set(s*.19,.1,-.08);this.root.add(shoe);
     }
-    this.cameraDistance=7.5;this.cameraHeight=3.6;this.pitch=.12;this.yaw=0;
+    this.cameraDistance=7.5;this.cameraHeight=3.6;this.pitch=.12;this.yaw=this.heading;
     this.cameraTarget=this.position.clone().add(new THREE.Vector3(0,1.55,0));
     this.camera.position.copy(this.cameraTarget).add(new THREE.Vector3(0,this.cameraHeight,this.cameraDistance));
     this.bindMouse();this.updateCamera(1);
@@ -45,7 +45,7 @@ export class Player{
     const side=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
     const inputLength=Math.hypot(forward,side);
     const moving=inputLength>0;
-    const cameraYaw=this.heading+this.yaw;
+    const cameraYaw=this.yaw;
     // Camera-relative movement: W follows the view direction and D is screen-right.
     const forwardVector=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
     const rightVector=new THREE.Vector3(-Math.cos(cameraYaw),0,Math.sin(cameraYaw));
@@ -78,7 +78,7 @@ export class Player{
   }
   updateCamera(dt){
     const target=this.position.clone().add(new THREE.Vector3(0,1.55,0));
-    const orbitYaw=this.heading+this.yaw;
+    const orbitYaw=this.yaw;
     const horizontal=this.cameraDistance*Math.cos(this.pitch);
     const desired=target.clone().add(new THREE.Vector3(
       Math.sin(orbitYaw)*horizontal,
