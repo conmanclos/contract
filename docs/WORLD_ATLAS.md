@@ -3,7 +3,7 @@
 **World name:** The Meridian State (working name)  
 **Playable world:** One continuous, seamless open world  
 **Map phase:** Phase 1 / Step 1 — geography and macro-layout  
-**Status:** Canonical world-layout foundation; not a claim that all terrain, roads, buildings or districts are already rendered.
+**Status:** Macro atlas implemented in the browser as an early streamed 3D graybox. This is a playable foundation, not final terrain, city art or completed district production.
 
 ## Design promise
 
@@ -117,4 +117,4 @@ Step 1 is not complete until:
 - Streaming-cell boundaries do not create visible seams or artificial loading walls.
 - The player can travel across regional boundaries without a scene transition.
 
-Buildings, interiors, shop placement and detailed interaction points belong to later steps. This atlas locks the macro geography only.
+The current runtime is an early macro-world graybox. It does not yet satisfy all quality gates above: bridge engineering, alternate regional routes, authored towns/landmarks, detailed district identities, and seam/performance playtesting remain open. Buildings, interiors, shop placement and detailed interaction points belong to later steps.
