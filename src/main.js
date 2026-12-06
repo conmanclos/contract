@@ -23,7 +23,7 @@ scene.background=new THREE.Color('#9bb9c7');
 scene.fog=new THREE.FogExp2('#9bb9c7',.00042);
 const camera=new THREE.PerspectiveCamera(65,window.innerWidth/window.innerHeight,.1,2200);
 const clock=new THREE.Clock(),profile=save.load(),world=createWorld(scene);
-const player=new Player(scene,camera,profile,world);
+const player=new Player(scene,camera,profile,world,renderer.domElement);
 const vehicles=new VehicleSystem(scene,world);
 const npcs=new AmbientNPCs(scene,world);
 const missions=new MissionSystem(scene,world,save);
