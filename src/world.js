@@ -148,6 +148,12 @@ function addWater(scene){
   const marshShape=new THREE.Shape();marshShape.absellipse(0,0,2200,1900,0,Math.PI*2,false,0);
   const marsh=new THREE.Mesh(new THREE.ShapeGeometry(marshShape,48),M.water);
   marsh.rotation.x=-Math.PI/2;marsh.position.set(DATUM.x-5050,-4.4,DATUM.y+5350);scene.add(marsh);
+  const beachPoints=[];
+  for(let i=0;i<=64;i++){
+    const z=-5450+i*(10900/64),x=5480+Math.sin(z*.00072)*75;
+    beachPoints.push({x:DATUM.x+x,z:DATUM.y+z,y:terrainHeight(DATUM.x+x,DATUM.y+z)});
+  }
+  scene.add(roadMesh(beachPoints,155,M.sand,.18));
   for(const feature of WORLD_ATLAS.water.filter(w=>w.kind==='canal')){
     const curve=new THREE.CatmullRomCurve3(feature.points.map(([x,z])=>new THREE.Vector3(DATUM.x+x*SCALE,-3.9,DATUM.y+z*SCALE)));
     scene.add(roadMesh(curve.getPoints(90),34,M.water,0));
@@ -361,9 +367,14 @@ function makeChunk(cx,cz){
   for(let i=0;i<34;i++){
     const x=originX+rand(cx,i,71)*CHUNK,z=originZ+rand(cx,i,72)*CHUNK;
     const p=localPoint(x,z),{district}=districtAt(p.x,p.z);
-    if(!district||isWaterLocal(p.x,p.z))continue;
-    if(rand(x,z,73)>.48)continue;
+    if(isWaterLocal(p.x,p.z))continue;
     const scale=.55+rand(x,z,74)*.55;
+    if(!district){
+      const marsh=((p.x+5050)/2200)**2+((p.z-5250)/1900)**2;
+      if(marsh<1.35&&rand(x,z,73)>.2)addPalm(group,x,z,.65+scale*.45);
+      continue;
+    }
+    if(rand(x,z,73)>.48)continue;
     if(district.id==='solara-beach'||district.id==='palmetto-keys'||district.id==='little-palms')addPalm(group,x,z,scale);
     else addTree(group,x,z,scale);
   }
