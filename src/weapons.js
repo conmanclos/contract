@@ -39,9 +39,7 @@ export class WeaponSystem{
     if(this.player.inVehicle||this.reloading>0||this.cooldown>0)return false;
     const weapon=this.active;if(weapon.ammo<=0){this.beginReload();return false;}
     weapon.ammo--;this.cooldown=weapon.rate;this.flashTime=.055;this.shotKick=1;if(this.muzzle)this.muzzle.visible=true;
-    const targets=[];
-    for(const person of this.npcs.people)if(person.alive!==false)targets.push(...person.root.children);
-    if(this.missions.targetActor?.visible)targets.push(...this.missions.targetActor.children);
+    const worldObjects=this.scene.children.filter(object=>object!==this.player.root&&!(object instanceof THREE.Line));
     for(let i=0;i<(weapon.pellets||1);i++){
       this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(this.center,this.camera);
       const spread=weapon.spread;
@@ -49,12 +47,22 @@ export class WeaponSystem{
       this.raycaster.ray.direction.y+=(Math.random()-.5)*spread;
       this.raycaster.ray.direction.z+=(Math.random()-.5)*spread;
       this.raycaster.ray.direction.normalize();
-      const hits=this.raycaster.intersectObjects(targets,false);
-      const hit=hits.find(h=>h.distance<weapon.range);
+      const hit=this.raycaster.intersectObjects(worldObjects,true).find(h=>h.distance<weapon.range);
       const end=hit?hit.point.clone():this.raycaster.ray.origin.clone().addScaledVector(this.raycaster.ray.direction,weapon.range);
       if(hit){
-        const person=this.npcs.people.find(p=>p.root===hit.object.parent);
+        let node=hit.object,person=null,isMissionTarget=false;
+        while(node&&node!==this.scene){
+          person=this.npcs.people.find(p=>p.root===node);
+          if(person)break;
+          if(node===this.missions.targetActor){isMissionTarget=true;break;}
+          node=node.parent;
+        }
         if(person){person.alive=false;person.root.visible=false;}
+        if(isMissionTarget&&this.missions.phase==='target'){
+          this.missions.phase='escape';this.missions.notoriety+=1;
+          if(this.missions.targetMarker)this.missions.targetMarker.visible=false;
+          this.missions.targetActor.visible=false;
+        }
         this.addImpact(end);
       }
       if(i===0)this.addTracer(this.camera.position.clone(),end);
@@ -80,6 +88,7 @@ export class WeaponSystem{
     this.flashTime=Math.max(0,this.flashTime-dt);if(this.muzzle)this.muzzle.visible=this.flashTime>0;
     this.shotKick=Math.max(0,this.shotKick-dt*8);this.weaponRoot.visible=!this.player.inVehicle;
     this.weaponRoot.position.z=.38-this.shotKick*.12;this.weaponRoot.rotation.x=-this.shotKick*.09;
+    this.weaponRoot.rotation.y=-this.player.cameraRig.yaw-this.player.heading;
     for(let i=this.tracers.length-1;i>=0;i--){const t=this.tracers[i];t.life-=dt;t.line.material.opacity=Math.max(0,t.life/t.max);if(t.life<=0){this.scene.remove(t.line);t.line.geometry.dispose();t.line.material.dispose();this.tracers.splice(i,1);}}
     for(let i=this.effects.length-1;i>=0;i--){const e=this.effects[i];e.life-=dt;if(e.life<=0){this.scene.remove(e.mesh);e.mesh.geometry.dispose();e.mesh.material.dispose();this.effects.splice(i,1);}}
   }
