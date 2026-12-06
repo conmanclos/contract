@@ -37,7 +37,7 @@ export class VehicleSystem{
     car.wheels.forEach(w=>w.rotation.x+=car.speed*dt*1.5);
     player.position.copy(car.group.position);
     const target=car.group.position.clone().add(new THREE.Vector3(0,1.2,0));
-    const desired=target.clone().add(new THREE.Vector3(Math.sin(car.heading)*10,5,Math.cos(car.heading)*10));
+    const desired=target.clone().add(new THREE.Vector3(-Math.sin(car.heading)*10,5,-Math.cos(car.heading)*10));
     camera.position.lerp(desired,1-Math.exp(-3.5*dt));camera.lookAt(target);
   }
   speed(){return this.active?Math.abs(this.active.speed):0;}

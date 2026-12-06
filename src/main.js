@@ -87,7 +87,7 @@ function frame() {
   updateClock(dt);
   if (!ui.hasOverlay()) {
     if (vehicles.isDriving()) vehicles.update(dt, keys, player, camera);
-    else player.update(dt, keys, vehicles, camera);
+    else player.update(dt, keys, vehicles, camera, world);
     missions.update(dt, player.position);
   }
   ui.update(player, vehicles, missions, dt);

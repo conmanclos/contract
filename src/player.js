@@ -29,7 +29,7 @@ export class Player {
     window.addEventListener('mousemove',e=>{if(!down)return;this.yaw-= (e.clientX-lastX)*.004;this.pitch=Math.max(-.15,Math.min(.65,this.pitch+(e.clientY-lastY)*.0025));lastX=e.clientX;lastY=e.clientY;});
     window.addEventListener('contextmenu',e=>e.preventDefault());
   }
-  update(dt,keys,vehicles,camera){
+  update(dt,keys,vehicles,camera,world){
     const forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
     const side=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
     const moving=forward!==0||side!==0;
@@ -41,6 +41,7 @@ export class Player {
     const strafe=new THREE.Vector3(direction.z,0,-direction.x);
     this.position.addScaledVector(direction,this.speed*dt);
     this.position.addScaledVector(strafe,side*dt*2.1);
+    if(world?.buildings?.some(b=>Math.abs(this.position.x-b.x)<b.w/2+.65 && Math.abs(this.position.z-b.z)<b.d/2+.65)) { this.position.copy(this.root.position); this.speed=0; }
     this.position.x=THREE.MathUtils.clamp(this.position.x,-238,238);this.position.z=THREE.MathUtils.clamp(this.position.z,-238,238);
     this.root.position.copy(this.position); this.root.rotation.y=this.heading;
     const swing=moving?Math.sin(performance.now()*.012)*.45:0; this.legs[0].rotation.x=swing;this.legs[1].rotation.x=-swing;
@@ -50,7 +51,7 @@ export class Player {
     const target=this.position.clone().add(new THREE.Vector3(0,1.55,0));
     const yaw=this.heading+this.yaw;
     const offset=new THREE.Vector3(Math.sin(yaw)*this.cameraOffset.z, this.cameraOffset.y+this.pitch*3, Math.cos(yaw)*this.cameraOffset.z);
-    const desired=target.clone().add(offset);
+    const desired=target.clone().add(new THREE.Vector3(Math.sin(yaw)*this.cameraOffset.z, this.cameraOffset.y+this.pitch*3, -Math.cos(yaw)*this.cameraOffset.z));
     this.camera.position.lerp(desired,1-Math.exp(-5*dt));
     this.camera.lookAt(target);
   }
