@@ -20,8 +20,8 @@ mount.appendChild(renderer.domElement);
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#9bb9c7');
-scene.fog=new THREE.FogExp2('#9bb9c7',.00042);
-const camera=new THREE.PerspectiveCamera(65,window.innerWidth/window.innerHeight,.1,2200);
+scene.fog=new THREE.FogExp2('#9bb9c7',.00023);
+const camera=new THREE.PerspectiveCamera(65,window.innerWidth/window.innerHeight,.1,6500);
 const clock=new THREE.Clock(),profile=save.load(),world=createWorld(scene);
 const player=new Player(scene,camera,profile,world,renderer.domElement);
 const vehicles=new VehicleSystem(scene,world);
@@ -64,7 +64,7 @@ function updateClock(dt){
   world.sun.intensity=night ? 0.55 : 1;
   world.sun.target.position.copy(player.position);
   world.sun.position.set(player.position.x+Math.cos(day/24*Math.PI*2)*6500,player.position.y+(night?2200:8500),player.position.z+Math.sin(day/24*Math.PI*2)*6000);
-  scene.fog.density=night ? 0.00062 : 0.00042;
+  scene.fog.density=night ? 0.00038 : 0.00023;
 }
 function frame(){
   requestAnimationFrame(frame);
