@@ -46,7 +46,8 @@ function isWaterLocal(x,z){
   const coast=5650+Math.sin(z*.00075)*230+Math.sin(z*.0019)*95;
   if(x>coast)return true;
   const bay=Math.pow((x-2800)/1250,2)+Math.pow((z+50)/5650,2)<1;
-  if(bay)return true;
+  const marshPool=Math.pow((x+5050)/1150,2)+Math.pow((z-5350)/850,2)<1;
+  if(bay||marshPool)return true;
   for(const water of WORLD_ATLAS.water){
     if(water.kind!=='canal'||!water.points)continue;
     for(let i=1;i<water.points.length;i++){
