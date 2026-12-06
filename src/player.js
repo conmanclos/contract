@@ -19,20 +19,23 @@ export class Player{
       const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.58,4,7),pants);leg.position.set(s*.19,.43,0);leg.castShadow=true;this.root.add(leg);this.legs.push(leg);
       const shoe=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.4),shoes);shoe.position.set(s*.19,.1,-.08);this.root.add(shoe);
     }
-    this.cameraDistance=7.5;this.cameraHeight=3.6;this.pitch=.12;this.yaw=this.heading;
+    this.cameraDistance=8;this.pitch=.22;this.yaw=this.heading;
     this.cameraTarget=this.position.clone().add(new THREE.Vector3(0,1.55,0));
-    this.camera.position.copy(this.cameraTarget).add(new THREE.Vector3(0,this.cameraHeight,this.cameraDistance));
+    this.camera.position.copy(this.cameraTarget).add(new THREE.Vector3(0,Math.sin(this.pitch)*this.cameraDistance,this.cameraDistance*Math.cos(this.pitch)));
     this.bindMouse();this.updateCamera(1);
   }
   bindMouse(){
-    let down=false,lastX=0,lastY=0;
-    window.addEventListener('mousedown',e=>{if(e.button===2){down=true;lastX=e.clientX;lastY=e.clientY;}});
-    window.addEventListener('mouseup',()=>down=false);
-    window.addEventListener('blur',()=>down=false);
+    let dragging=false,lastX=0,lastY=0;
+    const begin=e=>{if(e.button===0||e.button===1||e.button===2){dragging=true;lastX=e.clientX;lastY=e.clientY;}};
+    const end=()=>{dragging=false;};
+    window.addEventListener('mousedown',begin);
+    window.addEventListener('mouseup',end);
+    window.addEventListener('blur',end);
     window.addEventListener('mousemove',e=>{
-      if(!down)return;
-      this.yaw-=(e.clientX-lastX)*.0045;
-      this.pitch=THREE.MathUtils.clamp(this.pitch+(e.clientY-lastY)*.0028,-.18,.72);
+      if(!dragging)return;
+      const dx=e.clientX-lastX,dy=e.clientY-lastY;
+      this.yaw-=dx*.006;
+      this.pitch=THREE.MathUtils.clamp(this.pitch+dy*.004,-.38,1.05);
       lastX=e.clientX;lastY=e.clientY;
     });
     window.addEventListener('wheel',e=>{
@@ -82,7 +85,7 @@ export class Player{
     const horizontal=this.cameraDistance*Math.cos(this.pitch);
     const desired=target.clone().add(new THREE.Vector3(
       Math.sin(orbitYaw)*horizontal,
-      this.cameraHeight+Math.sin(this.pitch)*this.cameraDistance,
+      Math.sin(this.pitch)*this.cameraDistance,
       -Math.cos(orbitYaw)*horizontal
     ));
     const follow=1-Math.exp(-8*dt);
