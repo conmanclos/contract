@@ -29,6 +29,8 @@ export class VehicleSystem{
     spots.forEach((p,i)=>{
       const car=makeCar(scene,p.x,p.z,i);
       car.group.position.y=p.y;
+      car.heading=i<6?Math.PI/2:0;
+      car.group.rotation.y=car.heading;
       this.cars.push(car);
     });
     this.cameraTarget=new THREE.Vector3();
